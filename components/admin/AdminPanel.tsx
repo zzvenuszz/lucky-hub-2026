@@ -38,44 +38,11 @@ const ADMIN_TABS: Array<{ id: AdminSubTab; label: string; icon: string }> = [
   { id: 'system-settings', label: 'Cài đặt', icon: '⚙️' },
 ];
 
-const parseAdminSubTabFromHash = (): AdminSubTab => {
-  const segments = window.location.hash.replace(/^#\/?/, '').split('/');
-  if (segments[0] !== 'admin') return 'users';
-  const subTab = ADMIN_TABS.find(tab => tab.id === segments[1]);
-  return subTab ? subTab.id : 'users';
-};
-
 const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser, users, knowledge, rules, onRefresh }) => {
-  const [activeTab, setActiveTab] = useState<AdminSubTab>(() => parseAdminSubTabFromHash());
+  const [activeTab, setActiveTab] = useState<AdminSubTab>('users');
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
 
-  // Đồng bộ subtab với hash #/admin/<subtab> (Back/Forward, tải lại trang).
-  useEffect(() => {
-    const handleHashChange = () => {
-      const segments = window.location.hash.replace(/^#\/?/, '').split('/');
-      if (segments[0] !== 'admin') return;
-      const subTab = parseAdminSubTabFromHash();
-      console.log('[AdminPanel] Hash navigation:', { hash: window.location.hash, subTab });
-      setActiveTab(subTab);
-    };
-    window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
-  }, []);
-
-  // Chuẩn hóa #/admin thành #/admin/<subtab> mà không thêm mục lịch sử mới.
-  useEffect(() => {
-    if (window.location.hash === '#/admin' || window.location.hash === '#/admin/') {
-      window.history.replaceState(null, '', `#/admin/${activeTab}`);
-    }
-  }, [activeTab]);
-
-  const selectTab = (tab: AdminSubTab) => {
-    setActiveTab(tab);
-    const targetHash = `#/admin/${tab}`;
-    if (window.location.hash !== targetHash) {
-      window.location.hash = targetHash;
-    }
-  };
+  const selectTab = (tab: AdminSubTab) => setActiveTab(tab);
 
   // Tải nhật ký hệ thống khi chuyển sang tab Audit
   useEffect(() => {

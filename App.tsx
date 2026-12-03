@@ -38,18 +38,6 @@ const LS_AUTH_EVENT = 'lucky_hub_auth_event';
 // Session ping interval: 30 giây
 const SESSION_PING_INTERVAL = 30000;
 
-// Hash routing: #/<tab> (riêng quản trị là #/admin/<subtab>, do AdminPanel quản lý)
-const VALID_TABS = [
-  'dashboard', 'community', 'metrics', 'profile', 'admin',
-  'ndd', 'ndd-admin', 'systemndd',
-  'inventory', 'inventory-reports', 'inventory-prices', 'member-levels',
-] as const;
-
-const parseTabFromHash = (): string => {
-  const segment = window.location.hash.replace(/^#\/?/, '').split('/')[0];
-  return (VALID_TABS as readonly string[]).includes(segment) ? segment : 'dashboard';
-};
-
 const App: React.FC = () => {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [systemBranding, setSystemBranding] = useState<SystemBranding>(DEFAULT_SYSTEM_BRANDING);
@@ -57,32 +45,8 @@ const App: React.FC = () => {
   const loginTimestampRef = useRef<number | null>(null);
   const rememberMeRef = useRef<boolean>(false);
   const logoutRequestRef = useRef<Promise<void> | null>(null);
-  const [activeTab, setActiveTab] = useState<string>(() => parseTabFromHash());
+  const [activeTab, setActiveTab] = useState('dashboard');
 
-  // Đồng bộ tab với hash để Back/Forward, tải lại trang và chia sẻ link hoạt động.
-  useEffect(() => {
-    const handleHashChange = () => {
-      const tab = parseTabFromHash();
-      console.log('[App] Hash navigation:', { hash: window.location.hash, tab });
-      setActiveTab(tab);
-    };
-    window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
-  }, []);
-
-  useEffect(() => {
-    if (activeTab === 'admin') {
-      // Giữ nguyên subtab trong hash (#/admin/<subtab>) do AdminPanel quản lý.
-      if (!window.location.hash.startsWith('#/admin')) {
-        window.location.hash = '#/admin';
-      }
-      return;
-    }
-    const targetHash = `#/${activeTab}`;
-    if (window.location.hash !== targetHash) {
-      window.location.hash = targetHash;
-    }
-  }, [activeTab]);
   const [preselectedSaleBuyer, setPreselectedSaleBuyer] = useState<PreselectedBuyer | null>(null);
   const [saleCartCount, setSaleCartCount] = useState(0);
   const [openSaleCart, setOpenSaleCart] = useState(false);
@@ -575,7 +539,6 @@ const App: React.FC = () => {
     }).catch(err => console.warn('[App] Failed to refresh metrics:', err));
     return () => { active = false; };
   }, [activeUserId, refreshTrigger]);
-
 
   const handleLogin = async (data: any) => {
     setLoginError(null);

@@ -25,8 +25,9 @@ truy vấn N+1, giải mã mọi API key và trả trùng model theo từng key.
 
 ### Điều hướng & nhãn
 
-- Hash routing `#/<tab>` cho ứng dụng và `#/admin/<subtab>` cho quản trị:
-  Back/Forward, tải lại trang và chia sẻ link tới đúng màn hình.
+- Không sửa đường dẫn/URL: địa chỉ web đi qua Cloudflare Worker rồi mới tải
+  trang thật trên Render, thay đổi routing dễ gây lỗi nên giữ nguyên cơ chế
+  điều hướng nội bộ hiện tại.
 - Tab quản trị và mục cài đặt hệ thống luôn hiện nhãn chữ (không chỉ emoji),
   đổi tên: Phân quyền, Nhà cung cấp AI, Phân công AI, Nhật ký AI.
 - Menu mobile dùng cùng tên với desktop: Quản lý hàng hoá, Bảng giá chung.
