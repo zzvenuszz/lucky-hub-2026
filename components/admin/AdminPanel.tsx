@@ -111,7 +111,7 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser, users, knowledge, 
   return (
     <div className="min-h-[75vh] overflow-visible rounded-[32px] border border-slate-200 bg-white shadow-[0_24px_70px_rgba(15,23,42,0.06)]">
       {/* Header Điều hướng Tab - Responsive */}
-      <div className="sticky top-[60px] z-30 space-y-2 border-b border-slate-200 bg-slate-50/95 p-3 backdrop-blur-md md:top-[72px] md:p-4">
+      <div className="sticky top-[60px] z-30 space-y-2 border-b border-slate-200 bg-slate-50/95 p-2.5 backdrop-blur-md md:top-[72px] md:p-4">
         {/* Nhóm chức năng chính: Người dùng / AI / Nhật ký / Cài đặt */}
         <div className="grid grid-cols-4 gap-1.5 rounded-2xl border border-slate-200 bg-white/80 p-1.5 shadow-sm">
           {ADMIN_GROUPS.map(group => (
@@ -150,7 +150,7 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser, users, knowledge, 
       </div>
 
       {/* Main Content Area */}
-      <div className="flex-grow overflow-y-auto bg-slate-50/40 p-4 md:p-6">
+      <div className="flex-grow overflow-y-auto bg-slate-50/40 p-3 md:p-6">
         {activeTab === 'users' && (
           <UserManagement users={users} currentUserId={String((currentUser as any).id || (currentUser as any)._id || '')} onRefresh={onRefresh} canManageMemberLevels={(currentUser as any).permissions?.includes('members:level:manage:any') || false} />
         )}
