@@ -32,8 +32,8 @@ const AVAILABLE_METRICS = [
 const Dashboard: React.FC<DashboardProps> = memo(({ user, users, onAddMetric, refreshTrigger }) => {
   const [selectedUserId, setSelectedUserId] = useState((user as any).id || (user as any)._id);
   const [metrics, setMetrics] = useState<HealthMetric[]>([]);
-  const [timeRange, setTimeRange] = useState('7d');
-  const [selectedMetricKeys, setSelectedMetricKeys] = useState<string[]>(['weight', 'bodyFat', 'muscleMass']);
+  const [timeRange, setTimeRange] = useState('all');
+  const [selectedMetricKeys, setSelectedMetricKeys] = useState<string[]>(['weight']);
   const canViewSponsorTree = Boolean((user as any).permissions?.includes('members:sponsor-tree:view'));
 
   useEffect(() => {
