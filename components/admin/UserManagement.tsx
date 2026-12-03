@@ -349,14 +349,14 @@ const UserManagement: React.FC<UserManagementProps> = ({ users, currentUserId, o
               <div className="data-card-actions">
                 <button 
                   onClick={() => { setEditingUser(u); loadUserGroups(uid); }}
-                  className="flex-1 py-2 rounded-xl bg-emerald-50 text-emerald-600 font-black text-[9px] uppercase tracking-wider hover:bg-emerald-100 transition-all"
+                  className="flex min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap px-1 py-2 rounded-xl bg-emerald-50 text-emerald-600 font-black text-[9px] uppercase tracking-normal hover:bg-emerald-100 transition-all"
                 >
                   ✏️ Sửa
                 </button>
                 <button 
                   onClick={() => handleSendResetEmail(u)}
                   disabled={sendingEmail === uid}
-                  className={`flex-1 py-2 rounded-xl bg-amber-50 text-amber-600 font-black text-[9px] uppercase tracking-wider transition-all ${sendingEmail === uid ? 'opacity-50 cursor-not-allowed' : 'hover:bg-amber-100'}`}
+                  className={`flex min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap px-1 py-2 rounded-xl bg-amber-50 text-amber-600 font-black text-[9px] uppercase tracking-normal transition-all ${sendingEmail === uid ? 'opacity-50 cursor-not-allowed' : 'hover:bg-amber-100'}`}
                 >
                   {sendingEmail === uid ? '⏳' : '📧'} Email
                 </button>
@@ -366,7 +366,7 @@ const UserManagement: React.FC<UserManagementProps> = ({ users, currentUserId, o
                   onClick={() => setResettingInventoryUser(u)}
                   disabled={isSelf}
                   title={isSelf ? 'Không thể xóa dữ liệu kho & hóa đơn của chính tài khoản đang đăng nhập' : undefined}
-                  className={`flex-1 py-2 rounded-xl bg-orange-50 text-orange-700 font-black text-[9px] uppercase tracking-wider transition-all ${isSelf ? 'opacity-40 cursor-not-allowed' : 'hover:bg-orange-100'}`}
+                  className={`flex min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap px-1 py-2 rounded-xl bg-orange-50 text-orange-700 font-black text-[9px] uppercase tracking-normal transition-all ${isSelf ? 'opacity-40 cursor-not-allowed' : 'hover:bg-orange-100'}`}
                 >
                   🧹 Kho/HĐ
                 </button>
@@ -374,7 +374,7 @@ const UserManagement: React.FC<UserManagementProps> = ({ users, currentUserId, o
                   onClick={() => openDeleteUser(u)}
                   disabled={isSelf}
                   title={isSelf ? 'Không thể xóa chính tài khoản đang đăng nhập' : undefined}
-                  className={`flex-1 py-2 rounded-xl bg-rose-50 text-rose-600 font-black text-[9px] uppercase tracking-wider transition-all ${isSelf ? 'opacity-40 cursor-not-allowed' : 'hover:bg-rose-100'}`}
+                  className={`flex min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap px-1 py-2 rounded-xl bg-rose-50 text-rose-600 font-black text-[9px] uppercase tracking-normal transition-all ${isSelf ? 'opacity-40 cursor-not-allowed' : 'hover:bg-rose-100'}`}
                 >
                   🗑️ Xóa
                 </button>
