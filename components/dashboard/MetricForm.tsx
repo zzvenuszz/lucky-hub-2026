@@ -358,13 +358,21 @@ const MetricForm: React.FC<MetricFormProps> = ({ onSave, onSaveBulk, existingDat
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const requiredKeys = metricFields.map(f => f.key);
-    const isInvalid = requiredKeys.some(key => {
-      const val = formData[key];
-      return val === '' || val === null || Number(val) <= 0;
+    const missingFields = metricFields.filter(field => {
+      const val = formData[field.key];
+      return val === '' || val === null || val === undefined || !Number.isFinite(Number(val)) || Number(val) <= 0;
     });
 
-    if (isInvalid) {
-      setStatusMsg({ text: "⚠️ Vui lòng nhập đầy đủ chỉ số!", type: 'error' });
+    if (missingFields.length > 0) {
+      // Tự kiểm tra và báo bằng tiếng Việt, không dùng bong bóng validation
+      // mặc định của trình duyệt (hiện theo ngôn ngữ trình duyệt, thường là tiếng Anh).
+      setStatusMsg({
+        text: `Vui lòng nhập đầy đủ chỉ số còn thiếu: ${missingFields.map(field => field.label).join(', ')}.`,
+        type: 'error',
+      });
+      const firstMissingIdx = metricFields.findIndex(field => field.key === missingFields[0].key);
+      inputRefs.current[firstMissingIdx]?.focus();
+      inputRefs.current[firstMissingIdx]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
 
@@ -553,14 +561,18 @@ const MetricForm: React.FC<MetricFormProps> = ({ onSave, onSaveBulk, existingDat
                   <div key={field.key} className="space-y-1">
                     <label className="text-[10px] font-black text-slate-400 uppercase ml-1">{field.label}</label>
                     <input
-                      required
-                      type="number" inputMode="decimal"
-                      step="0.1"
+                      // Dùng text + inputMode decimal thay cho type=number: bàn phím
+                      // di động vẫn hiện phím số thập phân, dấu phẩy thập phân kiểu
+                      // Việt Nam (2,5) không làm ô bị coi là không hợp lệ và nút
+                      // chuyển ô (Next) trên bàn phím không bị mờ, bất kể thứ tự
+                      // chỉ số của loại cân đang chọn.
+                      type="text" inputMode="decimal"
+                      name={field.key}
+                      autoComplete="off"
                       placeholder={field.placeholder}
                       value={(formData as any)[field.key]}
-                      onChange={e => setFormData({ ...formData, [field.key]: e.target.value })}
-                      // iOS hint to show Next button on numeric keypad
-                      enterKeyHint="next"
+                      onChange={e => setFormData({ ...formData, [field.key]: e.target.value.replace(',', '.') })}
+                      enterKeyHint={idx === metricFields.length - 1 ? 'done' : 'next'}
                       // Store ref for custom focus handling
                       ref={el => {
                         inputRefs.current[idx] = el;
