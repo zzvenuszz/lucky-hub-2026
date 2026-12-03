@@ -56,11 +56,23 @@ const MetricsManagement: React.FC<MetricsManagementProps> = ({ user, users, onAd
   const [isSelectionMode, setIsSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
+  const [isLoadingMetrics, setIsLoadingMetrics] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const loadMetrics = useCallback(async () => {
     const targetId = !canViewAny(user) ? currentUid : selectedUserId;
-    const data = await Database.getMetrics(targetId);
-    setMetrics(data || []);
+    setIsLoadingMetrics(true);
+    setLoadError(null);
+    try {
+      const data = await Database.getMetrics(targetId);
+      setMetrics(data || []);
+      console.log('[MetricsManagement] Metrics loaded:', { targetId, count: data?.length || 0 });
+    } catch (err: any) {
+      console.error('[MetricsManagement] Load metrics failed:', err);
+      setLoadError(err.message || 'Không tải được lịch sử đo lường. Vui lòng thử lại.');
+    } finally {
+      setIsLoadingMetrics(false);
+    }
   }, [selectedUserId, user, currentUid]);
 
   useEffect(() => {
@@ -83,6 +95,8 @@ const MetricsManagement: React.FC<MetricsManagementProps> = ({ user, users, onAd
   useEffect(() => {
     setIsSelectionMode(false);
     setSelectedIds(new Set());
+    // Không hiện chỉ số của hội viên trước trong lúc tải hội viên mới.
+    setMetrics([]);
   }, [selectedUserId]);
 
   const handleUpdateMetric = async () => {
@@ -259,6 +273,23 @@ const MetricsManagement: React.FC<MetricsManagementProps> = ({ user, users, onAd
         />
       )}
 
+      {isLoadingMetrics && (
+        <div role="status" className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm font-bold text-slate-500">
+          Đang tải lịch sử đo lường...
+        </div>
+      )}
+      {!isLoadingMetrics && loadError && (
+        <div role="alert" className="flex flex-col items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-6 text-center">
+          <p className="text-sm font-bold text-rose-700">Không tải được lịch sử đo lường: {loadError}</p>
+          <button
+            onClick={loadMetrics}
+            className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-black uppercase tracking-wider text-white hover:bg-rose-700 transition-all"
+          >
+            Thử lại
+          </button>
+        </div>
+      )}
+
       {/* HLV Actions Bar */}
       {(canDeleteTarget || canEditTarget) && sortedMetrics.length > 0 && (
         <div className="bg-amber-50/50 border border-amber-100 p-4 rounded-2xl flex flex-wrap items-center gap-3">
@@ -402,7 +433,7 @@ const MetricsManagement: React.FC<MetricsManagementProps> = ({ user, users, onAd
             </div>
           );
         })}
-        {sortedMetrics.length === 0 && (
+        {!isLoadingMetrics && !loadError && sortedMetrics.length === 0 && (
           <div className="p-10 text-center text-slate-300 italic text-[11px] font-bold">Chưa có dữ liệu lịch sử đo lường</div>
         )}
       </div>
@@ -520,7 +551,7 @@ const MetricsManagement: React.FC<MetricsManagementProps> = ({ user, users, onAd
         </div>
       </div>
       )}
-      {sortedMetrics.length === 0 && (
+      {!isLoadingMetrics && !loadError && sortedMetrics.length === 0 && (
         <div className="table-desktop">
           <div className="p-20 text-center text-slate-400 font-medium italic">Chưa có dữ liệu lịch sử đo lường</div>
         </div>

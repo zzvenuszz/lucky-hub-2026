@@ -38,6 +38,18 @@ const LS_AUTH_EVENT = 'lucky_hub_auth_event';
 // Session ping interval: 30 giây
 const SESSION_PING_INTERVAL = 30000;
 
+// Hash routing: #/<tab> (riêng quản trị là #/admin/<subtab>, do AdminPanel quản lý)
+const VALID_TABS = [
+  'dashboard', 'community', 'metrics', 'profile', 'admin',
+  'ndd', 'ndd-admin', 'systemndd',
+  'inventory', 'inventory-reports', 'inventory-prices', 'member-levels',
+] as const;
+
+const parseTabFromHash = (): string => {
+  const segment = window.location.hash.replace(/^#\/?/, '').split('/')[0];
+  return (VALID_TABS as readonly string[]).includes(segment) ? segment : 'dashboard';
+};
+
 const App: React.FC = () => {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [systemBranding, setSystemBranding] = useState<SystemBranding>(DEFAULT_SYSTEM_BRANDING);
@@ -45,7 +57,32 @@ const App: React.FC = () => {
   const loginTimestampRef = useRef<number | null>(null);
   const rememberMeRef = useRef<boolean>(false);
   const logoutRequestRef = useRef<Promise<void> | null>(null);
-  const [activeTab, setActiveTab] = useState('dashboard');
+  const [activeTab, setActiveTab] = useState<string>(() => parseTabFromHash());
+
+  // Đồng bộ tab với hash để Back/Forward, tải lại trang và chia sẻ link hoạt động.
+  useEffect(() => {
+    const handleHashChange = () => {
+      const tab = parseTabFromHash();
+      console.log('[App] Hash navigation:', { hash: window.location.hash, tab });
+      setActiveTab(tab);
+    };
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
+
+  useEffect(() => {
+    if (activeTab === 'admin') {
+      // Giữ nguyên subtab trong hash (#/admin/<subtab>) do AdminPanel quản lý.
+      if (!window.location.hash.startsWith('#/admin')) {
+        window.location.hash = '#/admin';
+      }
+      return;
+    }
+    const targetHash = `#/${activeTab}`;
+    if (window.location.hash !== targetHash) {
+      window.location.hash = targetHash;
+    }
+  }, [activeTab]);
   const [preselectedSaleBuyer, setPreselectedSaleBuyer] = useState<PreselectedBuyer | null>(null);
   const [saleCartCount, setSaleCartCount] = useState(0);
   const [openSaleCart, setOpenSaleCart] = useState(false);
@@ -687,6 +724,20 @@ const App: React.FC = () => {
   }
 
   const isAdmin = (currentUser as any).permissions?.includes('admin:panel');
+  const currentPermissions: string[] = (currentUser as any).permissions || [];
+  const canAccessActiveTab =
+    activeTab === 'admin' ? isAdmin
+    : activeTab === 'inventory' || activeTab === 'inventory-reports'
+      ? currentPermissions.includes('inventory:manage') || currentPermissions.includes('inventory:sell')
+    : activeTab === 'inventory-prices' ? currentPermissions.includes('pricelist:manage')
+    : activeTab === 'member-levels'
+      ? currentPermissions.includes('members:level:manage') || currentPermissions.includes('members:level:manage:any')
+    : true;
+  const currentUserId = String((currentUser as any).id || (currentUser as any)._id || '');
+  const isMetricTargetSelf = !metricTargetUserId || String(metricTargetUserId) === currentUserId;
+  const metricTargetUserName = isMetricTargetSelf
+    ? currentUser!.fullName
+    : users.find(u => String((u as any).id || (u as any)._id) === String(metricTargetUserId))?.fullName;
 
   // ChatProvider luôn active 24/7 để lắng nghe WebSocket,
   // ChatSystem UI chỉ render khi isChatOpen = true
@@ -733,6 +784,13 @@ const App: React.FC = () => {
         {activeTab === 'inventory-reports' && ((currentUser! as any).permissions?.includes('inventory:manage') || (currentUser! as any).permissions?.includes('inventory:sell')) && <InventoryDashboard user={currentUser!} initialTab="reports" />}
         {activeTab === 'inventory-prices' && (currentUser! as any).permissions?.includes('pricelist:manage') && <InventoryDashboard user={currentUser!} initialPricesOnly />}
         {activeTab === 'member-levels' && ((currentUser! as any).permissions?.includes('members:level:manage') || (currentUser! as any).permissions?.includes('members:level:manage:any')) && <InventoryDashboard user={currentUser!} initialLevelsOnly />}
+        {!canAccessActiveTab && (
+          <div className="rounded-3xl border border-amber-200 bg-amber-50 p-6 text-center">
+            <p className="font-black text-amber-900">Bạn chưa có quyền truy cập khu vực này</p>
+            <p className="mt-1 text-sm text-amber-800">Đường dẫn có thể thuộc về vai trò khác. Hãy quay về Tổng quan hoặc liên hệ quản trị viên để được cấp quyền.</p>
+            <button type="button" onClick={() => setActiveTab('dashboard')} className="mt-4 rounded-xl bg-emerald-700 px-4 py-2 text-sm font-black text-white hover:bg-emerald-800">Về Tổng quan</button>
+          </div>
+        )}
         
         {/* ChatSystem UI - chỉ hiển thị khung chat khi mở */}
         {isChatOpen && <ChatSystem currentUser={currentUser!} onClose={() => setIsChatOpen(false)} />}
@@ -740,8 +798,9 @@ const App: React.FC = () => {
         {/* Cửa sổ Log - CHỈ RENDER CHO ADMIN */}
         {isAdmin && <SystemLog isOpen={isLogOpen} onClose={() => setIsLogOpen(false)} />}
 
-        {isAddingMetric && <MetricForm 
-          latestMetrics={existingMetrics.length > 0 ? [...existingMetrics].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0] : undefined}
+        {isAddingMetric && <MetricForm
+          targetUserName={metricTargetUserName}
+          latestMetrics={isMetricTargetSelf && existingMetrics.length > 0 ? [...existingMetrics].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0] : undefined}
           onSave={async (m) => { 
           const actorId = (currentUser as any).id || (currentUser as any)._id;
           const targetId = metricTargetUserId || actorId;

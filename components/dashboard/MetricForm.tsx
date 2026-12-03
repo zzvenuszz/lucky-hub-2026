@@ -13,6 +13,7 @@ interface MetricFormProps {
   existingDates?: string[];
   onClose: () => void;
   latestMetrics?: Partial<HealthMetric>;
+  targetUserName?: string;
 }
 
 const BULK_NUMERIC_FIELDS = [
@@ -67,7 +68,7 @@ const normalizeBulkDate = (
   return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 };
 
-const MetricForm: React.FC<MetricFormProps> = ({ onSave, onSaveBulk, existingDates = [], onClose, latestMetrics }) => {
+const MetricForm: React.FC<MetricFormProps> = ({ onSave, onSaveBulk, existingDates = [], onClose, latestMetrics, targetUserName }) => {
   const modalId = useMemo(() => `metric-form_${Math.random().toString(36).slice(2, 9)}`, []);
   useBodyScrollLock(true);
   useModalStack(modalId, onClose);
@@ -379,8 +380,13 @@ const MetricForm: React.FC<MetricFormProps> = ({ onSave, onSaveBulk, existingDat
     <div className="fixed inset-0 bg-black/60 backdrop-blur-md z-[100] flex items-center justify-center p-3 sm:p-4">
       <div className="bg-white w-full max-w-6xl rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[calc(100dvh-24px)] sm:max-h-[95vh] animate-in zoom-in-95">
         <div className="p-4 sm:p-6 bg-emerald-600 text-white flex justify-between items-center shrink-0">
-          <h2 className="text-lg sm:text-xl font-bold">Cập nhật chỉ số cơ thể</h2>
-          <button onClick={onClose} className="text-2xl hover:scale-110">&times;</button>
+          <div>
+            <h2 className="text-lg sm:text-xl font-bold">Cập nhật chỉ số cơ thể</h2>
+            {targetUserName && (
+              <p className="mt-1 text-sm font-medium text-emerald-50">Hội viên: <span className="font-black">{targetUserName}</span></p>
+            )}
+          </div>
+          <button onClick={onClose} aria-label="Đóng" className="text-2xl hover:scale-110">&times;</button>
         </div>
 
         <div className="p-4 sm:p-8 overflow-y-auto overflow-x-hidden space-y-6 no-scrollbar relative">

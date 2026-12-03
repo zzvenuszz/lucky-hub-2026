@@ -181,7 +181,7 @@ const AILogPanel: React.FC = memo(() => {
     try {
       await Database.setAIDebugMode(enabled);
       setDebugMode(enabled);
-      setSuccess(enabled ? 'Đã bật Debug Mode' : 'Đã tắt Debug Mode');
+      setSuccess(enabled ? 'Đã bật chế độ gỡ lỗi' : 'Đã tắt chế độ gỡ lỗi');
     } catch (err: any) {
       setError(err.message || 'Failed to toggle debug mode');
     }
@@ -201,7 +201,7 @@ const AILogPanel: React.FC = memo(() => {
       console.log('[AILogPanel] Log cleanup started:', { olderThanDays: days, deleteAll: days === 0 });
       const result = await Database.cleanAILogs(days);
       console.log('[AILogPanel] Log cleanup completed:', { olderThanDays: days, deletedCount: result.deletedCount });
-      setSuccess(days === 0 ? `Đã xóa toàn bộ logs (${result.deletedCount} mục)` : `Đã xóa ${result.deletedCount} logs cũ hơn ${days} ngày`);
+      setSuccess(days === 0 ? `Đã xóa toàn bộ nhật ký (${result.deletedCount} mục)` : `Đã xóa ${result.deletedCount} mục nhật ký cũ hơn ${days} ngày`);
       setFilters(prev => ({ ...prev, page: 1 }));
       fetchStats();
     } catch (err: any) {
@@ -269,14 +269,14 @@ const AILogPanel: React.FC = memo(() => {
               className="w-4 h-4 rounded border-slate-300 text-purple-600 focus:ring-purple-500"
             />
             <span className={`text-sm font-medium ${debugMode ? 'text-purple-700' : 'text-slate-600'}`}>
-              🐛 Debug Mode
+              🐛 Chế độ gỡ lỗi
             </span>
           </label>
           <button
             onClick={handleCleanLogs}
             className="px-3 py-2 bg-slate-100 text-slate-600 rounded-xl text-xs font-bold hover:bg-slate-200"
           >
-            🗑️ Clean Logs
+            🗑️ Dọn nhật ký
           </button>
         </div>
       </div>

@@ -9,6 +9,7 @@ import UserInventoryResetModal from './UserInventoryResetModal.tsx';
 
 interface UserManagementProps {
   users: User[];
+  currentUserId: string;
   onRefresh: () => void;
   canManageMemberLevels: boolean;
 }
@@ -22,7 +23,7 @@ interface Group {
   members: any[];
 }
 
-const UserManagement: React.FC<UserManagementProps> = ({ users, onRefresh, canManageMemberLevels }) => {
+const UserManagement: React.FC<UserManagementProps> = ({ users, currentUserId, onRefresh, canManageMemberLevels }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [sendingEmail, setSendingEmail] = useState<string | null>(null);
@@ -300,6 +301,7 @@ const UserManagement: React.FC<UserManagementProps> = ({ users, onRefresh, canMa
           const uid = getUserId(u);
           const groupName = userGroupMap[uid];
           const statusActive = u.status === AccountStatus.ACTIVE;
+          const isSelf = String(uid) === String(currentUserId);
 
           return (
             <div key={uid} className="data-card">
@@ -362,13 +364,17 @@ const UserManagement: React.FC<UserManagementProps> = ({ users, onRefresh, canMa
                   type="button"
                   data-testid={`reset-inventory-mobile-${uid}`}
                   onClick={() => setResettingInventoryUser(u)}
-                  className="flex-1 py-2 rounded-xl bg-orange-50 text-orange-700 font-black text-[9px] uppercase tracking-wider hover:bg-orange-100 transition-all"
+                  disabled={isSelf}
+                  title={isSelf ? 'Không thể xóa dữ liệu kho & hóa đơn của chính tài khoản đang đăng nhập' : undefined}
+                  className={`flex-1 py-2 rounded-xl bg-orange-50 text-orange-700 font-black text-[9px] uppercase tracking-wider transition-all ${isSelf ? 'opacity-40 cursor-not-allowed' : 'hover:bg-orange-100'}`}
                 >
                   🧹 Kho/HĐ
                 </button>
-                <button 
+                <button
                   onClick={() => openDeleteUser(u)}
-                  className="flex-1 py-2 rounded-xl bg-rose-50 text-rose-600 font-black text-[9px] uppercase tracking-wider hover:bg-rose-100 transition-all"
+                  disabled={isSelf}
+                  title={isSelf ? 'Không thể xóa chính tài khoản đang đăng nhập' : undefined}
+                  className={`flex-1 py-2 rounded-xl bg-rose-50 text-rose-600 font-black text-[9px] uppercase tracking-wider transition-all ${isSelf ? 'opacity-40 cursor-not-allowed' : 'hover:bg-rose-100'}`}
                 >
                   🗑️ Xóa
                 </button>
@@ -397,6 +403,7 @@ const UserManagement: React.FC<UserManagementProps> = ({ users, onRefresh, canMa
               const uid = getUserId(u);
               const groupName = userGroupMap[uid];
               const isActive = u.status === AccountStatus.ACTIVE;
+              const isSelf = String(uid) === String(currentUserId);
               return (
                 <tr key={uid} className="group hover:bg-slate-50/20">
                   <td className="py-5 flex items-center gap-3">
@@ -456,13 +463,17 @@ const UserManagement: React.FC<UserManagementProps> = ({ users, onRefresh, canMa
                       type="button"
                       data-testid={`reset-inventory-desktop-${uid}`}
                       onClick={() => setResettingInventoryUser(u)}
-                      className="text-orange-600 font-black text-[9px] hover:underline"
+                      disabled={isSelf}
+                      title={isSelf ? 'Không thể xóa dữ liệu kho & hóa đơn của chính tài khoản đang đăng nhập' : undefined}
+                      className={`text-orange-600 font-black text-[9px] ${isSelf ? 'opacity-40 cursor-not-allowed' : 'hover:underline'}`}
                     >
                       Xóa kho &amp; HĐ
                     </button>
-                    <button 
+                    <button
                       onClick={() => openDeleteUser(u)}
-                      className="text-rose-600 font-black text-[9px] hover:underline"
+                      disabled={isSelf}
+                      title={isSelf ? 'Không thể xóa chính tài khoản đang đăng nhập' : undefined}
+                      className={`text-rose-600 font-black text-[9px] ${isSelf ? 'opacity-40 cursor-not-allowed' : 'hover:underline'}`}
                     >
                       Xóa
                     </button>

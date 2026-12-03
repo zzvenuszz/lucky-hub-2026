@@ -59,18 +59,6 @@ interface TaskConfig {
   updatedAt: string;
 }
 
-interface AvailableModel {
-  provider: string;
-  models: Array<{
-    modelId: string;
-    displayName: string;
-    isFreeTier: boolean;
-    capabilities: any;
-    keyLabel: string;
-    keyPriority: number;
-  }>;
-}
-
 const TASK_LABELS: Record<AITaskType, string> = {
   chat: 'Chat',
   coach: 'AI Coach',
@@ -100,7 +88,6 @@ const TASK_ICONS: Record<AITaskType, string> = {
 const AITaskMappingPanel: React.FC = memo(() => {
   const [taskConfigs, setTaskConfigs] = useState<TaskConfig[]>([]);
   const [providers, setProviders] = useState<AIProvider[]>([]);
-  const [availableModels, setAvailableModels] = useState<Record<AITaskType, AvailableModel[]>>({} as any);
   const [taskProviderModels, setTaskProviderModels] = useState<Record<string, AIModel[]>>({});
   const [loadingTaskModels, setLoadingTaskModels] = useState<Record<string, boolean>>({});
   const [taskModelFilters, setTaskModelFilters] = useState<Record<string, string>>({});
@@ -136,14 +123,10 @@ const AITaskMappingPanel: React.FC = memo(() => {
       ]);
       setTaskConfigs(configs);
       setProviders(provs.filter(p => p.isEnabled));
-
-      // Fetch available models for each task type
-      const taskTypes: AITaskType[] = ['chat', 'coach', 'vision', 'verify', 'food', 'meal-plan', 'embedding'];
-      const modelsData: Record<AITaskType, AvailableModel[]> = {} as any;
-      for (const t of taskTypes) {
-        modelsData[t] = await Database.getAvailableModelsForTask(t);
-      }
-      setAvailableModels(modelsData);
+      // Danh sách model của từng provider được tải riêng khi mở task
+      // (loadTaskProviderModels), không tải availableModels cho cả 7 task nữa
+      // vì đó là nguyên nhân tab này load rất lâu.
+      console.log('[AITaskMapping] Loaded task configs:', { configs: configs.length, providers: provs.length });
     } catch (err: any) {
       setError(err.message || 'Failed to load task configs');
     } finally {
@@ -163,14 +146,7 @@ const AITaskMappingPanel: React.FC = memo(() => {
   };
 
   const getModelInfo = (taskType: AITaskType, providerId: string, modelId: string) => {
-    const provider = providers.find(p => p._id === providerId);
-    const cachedModel = taskProviderModels[`${taskType}:${providerId}`]?.find(m => m.modelId === modelId);
-    if (cachedModel) return cachedModel;
-
-    const avail = availableModels[taskType];
-    if (!avail) return null;
-    const providerLabel = provider ? `${provider.name} (${provider.providerId})` : '';
-    return avail.find(a => a.provider === providerLabel)?.models.find(m => m.modelId === modelId) || null;
+    return taskProviderModels[`${taskType}:${providerId}`]?.find(m => m.modelId === modelId) || null;
   };
 
   const handleProviderReorder = (taskType: AITaskType, fromIndex: number, toIndex: number) => {
@@ -196,9 +172,17 @@ const AITaskMappingPanel: React.FC = memo(() => {
     setIsSaving(true);
     setError(null);
     try {
-      await Database.updateAITaskConfig(taskType, updates);
+      const result = await Database.updateAITaskConfig(taskType, updates);
+      // Cập nhật state tại chỗ từ cấu hình server trả về, không tải lại toàn bộ.
+      const savedConfig = result?.taskConfig as TaskConfig | undefined;
+      setTaskConfigs(prev => {
+        if (!prev.some(c => c.taskType === taskType)) {
+          return savedConfig ? [...prev, savedConfig] : prev;
+        }
+        return prev.map(c => c.taskType === taskType ? { ...c, ...updates, ...(savedConfig || {}) } : c);
+      });
+      console.log('[AITaskMapping] Config saved:', { taskType });
       setSuccess('Đã lưu cấu hình!');
-      fetchData();
     } catch (err: any) {
       setError(err.message || 'Failed to save');
     } finally {
@@ -559,7 +543,7 @@ const AITaskMappingPanel: React.FC = memo(() => {
     <div className="space-y-6 pb-10">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <h3 className="font-black text-slate-800 text-lg uppercase tracking-wider">📋 Task Mapping</h3>
+        <h3 className="font-black text-slate-800 text-lg uppercase tracking-wider">📋 Phân công AI</h3>
         <div className="flex flex-wrap gap-2">
           {taskTypes.map(t => (
             <button
@@ -709,12 +693,23 @@ const AITaskMappingPanel: React.FC = memo(() => {
                         </select>
 
                         <input
+                          key={`${pp.providerId}-${pp.weight}`}
                           type="number" inputMode="numeric"
-                          value={pp.weight}
-                          onChange={e => {
+                          defaultValue={pp.weight}
+                          aria-label={`Trọng số của ${provider.name} (lưu khi rời ô hoặc nhấn Enter)`}
+                          title="Trọng số — lưu khi rời ô hoặc nhấn Enter"
+                          onBlur={e => {
+                            const weight = parseInt(e.target.value, 10);
+                            if (!Number.isFinite(weight) || weight < 1 || weight === pp.weight) {
+                              e.target.value = String(pp.weight);
+                              return;
+                            }
                             const newPriority = [...config.providerPriority];
-                            newPriority[idx] = { ...newPriority[idx], weight: parseInt(e.target.value) };
+                            newPriority[idx] = { ...newPriority[idx], weight };
                             updateConfig(activeTask, { providerPriority: newPriority });
+                          }}
+                          onKeyDown={e => {
+                            if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
                           }}
                           min="1"
                           className="w-16 px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-center"
@@ -765,13 +760,24 @@ const AITaskMappingPanel: React.FC = memo(() => {
                                   <span className="text-xs text-slate-600">Enabled</span>
                                 </label>
                                 <input
+                                  key={`${pm.modelId}-${pm.weight}`}
                                   type="number" inputMode="numeric"
-                                  value={pm.weight}
-                                  onChange={e => {
+                                  defaultValue={pm.weight}
+                                  aria-label={`Trọng số của model ${pm.modelId} (lưu khi rời ô hoặc nhấn Enter)`}
+                                  title="Trọng số — lưu khi rời ô hoặc nhấn Enter"
+                                  onBlur={e => {
+                                    const weight = parseInt(e.target.value, 10);
+                                    if (!Number.isFinite(weight) || weight < 1 || weight === pm.weight) {
+                                      e.target.value = String(pm.weight);
+                                      return;
+                                    }
                                     const newModels = [...config.modelPriority];
                                     const idx = newModels.findIndex(m => m.providerId === pp.providerId && m.modelId === pm.modelId);
-                                    if (idx >= 0) newModels[idx] = { ...newModels[idx], weight: parseInt(e.target.value) };
+                                    if (idx >= 0) newModels[idx] = { ...newModels[idx], weight };
                                     updateConfig(activeTask, { modelPriority: newModels });
+                                  }}
+                                  onKeyDown={e => {
+                                    if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
                                   }}
                                   min="1"
                                   className="w-14 px-2 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-center"

@@ -169,7 +169,7 @@ test('giao diện quản lý bán hàng, mũi tên cuộn tab con, xóa đơn h�
   if (isMobile) {
     await page.getByRole('navigation', { name: 'Điều hướng nhanh' }).getByRole('button', { name: 'Khác' }).click();
     await expect(page.getByRole('menuitem', { name: 'Báo cáo bán hàng' })).toBeVisible();
-    await page.getByRole('menuitem', { name: 'Quản lý bán hàng' }).click();
+    await page.getByRole('menuitem', { name: 'Quản lý hàng hoá' }).click();
   } else {
     await expect(page.getByRole('button', { name: 'Báo cáo bán hàng' })).toBeVisible();
     await page.getByRole('button', { name: 'Quản lý hàng hoá' }).click();
@@ -417,10 +417,10 @@ test('giao diện quản lý bán hàng, mũi tên cuộn tab con, xóa đơn h�
   await bankAccountInput.fill('0123456789');
   await page.getByRole('button', { name: 'Cập nhật hồ sơ hội viên' }).click();
 
-  // Quay lại Quản lý bán hàng -> Lịch sử -> Xem hoá đơn để bật nút gạt tạo mã QR chuyển khoản
+  // Quay lại Quản lý hàng hoá -> Lịch sử -> Xem hoá đơn để bật nút gạt tạo mã QR chuyển khoản
   if (isMobile) {
     await page.getByRole('navigation', { name: 'Điều hướng nhanh' }).getByRole('button', { name: 'Khác' }).click();
-    await page.getByRole('menuitem', { name: 'Quản lý bán hàng' }).click();
+    await page.getByRole('menuitem', { name: 'Quản lý hàng hoá' }).click();
   } else {
     await page.getByRole('button', { name: 'Quản lý hàng hoá' }).click();
   }
@@ -754,14 +754,14 @@ test('quản lý nhóm Admin (priority, công tắc nâng cấp, bảo vệ Admi
   await page.goto('/');
   const isMobile = (page.viewportSize()?.width || 1024) < 768;
 
-  // 1. Kiểm tra giao diện Quản trị -> Nhóm & phân quyền
+  // 1. Kiểm tra giao diện Quản trị -> Phân quyền
   if (isMobile) {
     await page.getByRole('navigation', { name: 'Điều hướng nhanh' }).getByRole('button', { name: 'Khác' }).click();
     await page.getByRole('menuitem', { name: 'Quản trị' }).click();
   } else {
     await page.getByRole('button', { name: 'Quản trị' }).click();
   }
-  await page.getByRole('button', { name: /🔐/ }).click();
+  await page.getByRole('button', { name: 'Phân quyền' }).click();
 
   // Nhóm Administrator phải có Priority = 0 bị khóa (disabled), công tắc nâng cấp bị khóa, và khi bấm Sửa không được đổi tên
   await expect(page.getByTestId('group-protected-badge-g_admin')).toBeVisible();
@@ -854,7 +854,7 @@ test.describe('luồng quản lý kho cần tài khoản E2E riêng', () => {
     await signIn(page);
     if ((page.viewportSize()?.width || 1024) < 768) {
       await page.getByRole('navigation', { name: 'Điều hướng nhanh' }).getByRole('button', { name: 'Khác' }).click();
-      await page.getByRole('menuitem', { name: 'Quản lý bảng giá' }).click();
+      await page.getByRole('menuitem', { name: 'Bảng giá chung' }).click();
     } else {
       await expect(page.getByRole('button', { name: 'Bảng giá chung' })).toBeVisible({ timeout: 20_000 });
       await page.getByRole('button', { name: 'Bảng giá chung' }).click();

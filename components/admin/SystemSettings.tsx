@@ -733,7 +733,7 @@ const SystemSettings: React.FC<SystemSettingsProps> = function SystemSettings({ 
       {/* Header */}
       <div className="flex flex-col items-start gap-4">
         <h3 className="font-black text-slate-800 text-lg uppercase tracking-wider">Cài đặt Hệ thống</h3>
-        <div className="flex w-full flex-nowrap gap-1 md:w-auto md:flex-wrap md:gap-2">
+        <div className="flex w-full flex-nowrap gap-1 overflow-x-auto pb-1 md:w-auto md:flex-wrap md:gap-2 md:overflow-visible md:pb-0">
           {[
             { id: 'email', label: 'Email', icon: '📧' },
             { id: 'metric-scales', label: 'Mã cân', icon: '⚖️' },
@@ -745,14 +745,15 @@ const SystemSettings: React.FC<SystemSettingsProps> = function SystemSettings({ 
             <button
               key={section.id}
               onClick={() => { setActiveSection(section.id as any); clearMessages(); }}
-              className={`flex min-w-0 items-center justify-center gap-1 rounded-xl px-1 py-2 text-[9px] font-bold uppercase transition-all md:w-auto md:flex-none md:flex-col md:gap-0 md:px-4 md:text-sm ${
+              aria-label={section.label}
+              className={`flex shrink-0 items-center justify-center gap-1 rounded-xl px-2 py-2 text-[9px] font-bold uppercase transition-all md:w-auto md:flex-none md:flex-col md:gap-0 md:px-4 md:text-sm ${
                 activeSection === section.id
-                  ? 'flex-[5] bg-emerald-600 text-white shadow md:flex-none'
-                  : 'flex-1 bg-slate-100 text-slate-600 hover:bg-slate-200 md:flex-none'
+                  ? 'bg-emerald-600 text-white shadow'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
               <span className="block text-base">{section.icon}</span>
-              <span className={activeSection === section.id ? 'inline whitespace-nowrap' : 'hidden md:inline'}>{section.label}</span>
+              <span className="whitespace-nowrap">{section.label}</span>
             </button>
           ))}
         </div>

@@ -484,12 +484,34 @@ router.put('/providers/:id/models/:modelId/toggle', async (req: Request, res: Re
 // GET /api/admin/ai/task-configs - List all task configs
 router.get('/task-configs', async (req: Request, res: Response) => {
   try {
-    await Promise.all(AI_TASK_TYPES.map(taskType => ensureTaskConfig(taskType)));
-    const configs = await AITaskConfig.find().lean();
+    // Một query lấy cấu hình hiện có; chỉ tạo theo lô những task còn thiếu
+    // thay vì ensureTaskConfig (findOne) cho từng task.
+    let configs = await AITaskConfig.find().lean();
+    const existingTaskTypes = new Set(configs.map(c => c.taskType));
+    const missingTaskTypes = AI_TASK_TYPES.filter(taskType => !existingTaskTypes.has(taskType));
+    if (missingTaskTypes.length > 0) {
+      try {
+        const inserted = await AITaskConfig.insertMany(
+          missingTaskTypes.map(taskType => ({ taskType, updatedBy: 'system' })),
+          { ordered: false }
+        );
+        configs = [...configs, ...inserted.map(config => config.toObject())];
+        console.log('[AI-TaskMapping] Initialized missing task configs:', missingTaskTypes);
+      } catch (error: any) {
+        // Trùng taskType do request khác vừa tạo: đọc lại toàn bộ là đủ.
+        const writeErrors = error.writeErrors || [];
+        const onlyDuplicates = error.code === 11000
+          || (writeErrors.length > 0 && writeErrors.every((e: any) => e.code === 11000));
+        if (!onlyDuplicates) throw error;
+        configs = await AITaskConfig.find().lean();
+      }
+    }
 
-    // Populate provider names
+    // Populate provider names (chỉ lấy trường cần hiển thị)
     const providerIds = [...new Set(configs.flatMap(c => c.providerPriority.map((p: any) => p.providerId)))];
-    const providers = await AIProvider.find({ _id: { $in: providerIds } }).lean();
+    const providers = await AIProvider.find({ _id: { $in: providerIds } })
+      .select('name providerId')
+      .lean();
     const providerMap = new Map(providers.map(p => [p._id.toString(), p]));
 
     const enriched = configs.map(config => ({

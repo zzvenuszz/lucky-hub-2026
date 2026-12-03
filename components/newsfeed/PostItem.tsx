@@ -195,8 +195,8 @@ const PostItem: React.FC<PostItemProps> = ({
           <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">{formatTimeAgo(post.timestamp)}</div>
         </div>
         <div className="flex items-center gap-2">
-          {(isOwner || isAdmin) && <button onClick={() => onEdit(post)} className="text-slate-300 hover:text-emerald-500 p-2">✏️</button>}
-          {(isOwner || isAdmin) && <button onClick={() => onDelete(postId)} className="text-slate-300 hover:text-rose-500 p-2">🗑️</button>}
+          {(isOwner || isAdmin) && <button onClick={() => onEdit(post)} aria-label="Sửa bài viết" title="Sửa bài viết" className="text-slate-300 hover:text-emerald-500 p-2">✏️</button>}
+          {(isOwner || isAdmin) && <button onClick={() => onDelete(postId)} aria-label="Xóa bài viết" title="Xóa bài viết" className="text-slate-300 hover:text-rose-500 p-2">🗑️</button>}
         </div>
       </div>
       

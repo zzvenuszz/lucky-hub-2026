@@ -684,29 +684,148 @@ export async function callAIWithRetry(
 
 /**
  * Get available models for a task (for admin UI)
+ *
+ * Đường riêng cho giao diện quản trị: truy vấn theo lô (1 query provider,
+ * 1 query model), chỉ lấy trường UI cần, không giải mã API key và mỗi model
+ * chỉ trả một dòng (kèm nhãn/ưu tiên của key active ưu tiên cao nhất).
+ * Không dùng buildModelOptions vì hàm đó phục vụ gọi AI thật (cần key đã
+ * giải mã và một lựa chọn cho từng cặp model/key).
  */
 export async function getAvailableModelsForTask(taskType: AITaskType): Promise<any[]> {
   const taskConfig = await AITaskConfig.findOne({ taskType }).lean();
   if (!taskConfig) return [];
 
-  const modelOptions = await buildModelOptions(taskConfig, taskType, true);
+  const now = new Date();
+  const isVisionTask = VISION_TASKS.includes(taskType);
+  const enabledProviderConfigs = (taskConfig.providerPriority || [])
+    .filter((p: any) => p.enabled)
+    .sort((a: any, b: any) => a.weight - b.weight);
+  const configuredProviderIds = new Set(
+    (taskConfig.providerPriority || []).map((p: any) => p.providerId.toString())
+  );
 
-  // Group by provider
-  const byProvider = new Map<string, any[]>();
-  for (const opt of modelOptions) {
-    const key = `${opt.provider.name} (${opt.provider.providerId})`;
-    if (!byProvider.has(key)) byProvider.set(key, []);
-    byProvider.get(key)!.push({
-      modelId: opt.model.modelId,
-      displayName: opt.model.displayName,
-      isFreeTier: opt.model.isFreeTier,
-      capabilities: opt.model.capabilities,
-      keyLabel: opt.apiKey.label,
-      keyPriority: opt.apiKey.priority,
-    });
+  // Một query lấy cả provider đã cấu hình lẫn provider global fallback.
+  const providerQuery: any = taskConfig.globalFallbackEnabled
+    ? {
+        $or: [
+          { _id: { $in: enabledProviderConfigs.map((p: any) => p.providerId) } },
+          { isEnabled: true, _id: { $nin: Array.from(configuredProviderIds) } },
+        ],
+      }
+    : { _id: { $in: enabledProviderConfigs.map((p: any) => p.providerId) } };
+  const providers = await AIProvider.find(providerQuery)
+    .select('name providerId isEnabled apiKeys.label apiKeys.priority apiKeys.isActive apiKeys.cooldownUntil')
+    .lean();
+  const providerById = new Map(providers.map((p: any) => [p._id.toString(), p]));
+
+  // Key active ưu tiên cao nhất của provider; không có key dùng được thì
+  // provider không đóng góp model nào (giữ nguyên ngữ nghĩa cũ).
+  const bestActiveKey = (provider: any) => (provider.apiKeys || [])
+    .filter((k: any) => k.isActive && (!k.cooldownUntil || k.cooldownUntil < now))
+    .sort((a: any, b: any) => a.priority - b.priority)[0];
+
+  // Provider đã cấu hình: giữ thứ tự weight, phải enabled và có định nghĩa.
+  const configuredProviders: any[] = [];
+  const seenConfiguredIds = new Set<string>();
+  for (const providerConfig of enabledProviderConfigs) {
+    const providerId = providerConfig.providerId.toString();
+    if (seenConfiguredIds.has(providerId)) continue;
+    seenConfiguredIds.add(providerId);
+    const provider = providerById.get(providerId);
+    if (!provider || !provider.isEnabled || !getProviderDefinition(provider.providerId)) continue;
+    if (!bestActiveKey(provider)) continue;
+    configuredProviders.push(provider);
   }
 
-  return Array.from(byProvider.entries()).map(([provider, models]) => ({ provider, models }));
+  // Provider global fallback: enabled, nằm ngoài danh sách đã cấu hình.
+  const fallbackProviders = taskConfig.globalFallbackEnabled
+    ? providers.filter((p: any) =>
+        p.isEnabled && !configuredProviderIds.has(p._id.toString()) && bestActiveKey(p))
+    : [];
+
+  // Model đã bật trong cấu hình, theo từng provider và thứ tự weight.
+  const enabledModelsByProvider = new Map<string, any[]>();
+  for (const provider of configuredProviders) {
+    const providerId = provider._id.toString();
+    const modelConfigs = (taskConfig.modelPriority || [])
+      .filter((m: any) => m.providerId.toString() === providerId && m.enabled)
+      .sort((a: any, b: any) => a.weight - b.weight);
+    if (modelConfigs.length > 0) enabledModelsByProvider.set(providerId, modelConfigs);
+  }
+
+  // Một query model duy nhất cho cả hai nhóm provider.
+  const modelConditions: any[] = [];
+  for (const [providerId, modelConfigs] of enabledModelsByProvider) {
+    modelConditions.push({
+      providerId,
+      modelId: { $in: modelConfigs.map((m: any) => m.modelId) },
+    });
+  }
+  if (fallbackProviders.length > 0) {
+    modelConditions.push({ providerId: { $in: fallbackProviders.map((p: any) => p._id) } });
+  }
+  const models = modelConditions.length > 0
+    ? await AIModel.find({
+        isActive: true,
+        ...(isVisionTask ? { 'capabilities.vision': true } : {}),
+        $or: modelConditions,
+      })
+        .select('providerId modelId displayName isFreeTier capabilities')
+        .lean()
+    : [];
+  const modelByProviderAndId = new Map(
+    models.map((m: any) => [`${m.providerId.toString()}:${m.modelId}`, m])
+  );
+  const modelsByProvider = new Map<string, any[]>();
+  for (const model of models) {
+    const providerId = model.providerId.toString();
+    if (!modelsByProvider.has(providerId)) modelsByProvider.set(providerId, []);
+    modelsByProvider.get(providerId)!.push(model);
+  }
+
+  const byProvider = new Map<string, any[]>();
+  const seenModelIdsByProviderLabel = new Map<string, Set<string>>();
+  const addModel = (provider: any, model: any) => {
+    const label = `${provider.name} (${provider.providerId})`;
+    if (!seenModelIdsByProviderLabel.has(label)) seenModelIdsByProviderLabel.set(label, new Set());
+    const seen = seenModelIdsByProviderLabel.get(label)!;
+    if (seen.has(model.modelId)) return;
+    seen.add(model.modelId);
+    const key = bestActiveKey(provider);
+    if (!byProvider.has(label)) byProvider.set(label, []);
+    byProvider.get(label)!.push({
+      modelId: model.modelId,
+      displayName: model.displayName,
+      isFreeTier: model.isFreeTier,
+      capabilities: model.capabilities,
+      keyLabel: key.label,
+      keyPriority: key.priority,
+    });
+  };
+
+  for (const provider of configuredProviders) {
+    const providerId = provider._id.toString();
+    for (const modelConfig of enabledModelsByProvider.get(providerId) || []) {
+      const model = modelByProviderAndId.get(`${providerId}:${modelConfig.modelId}`);
+      if (model) addModel(provider, model);
+    }
+  }
+  for (const provider of fallbackProviders) {
+    for (const model of modelsByProvider.get(provider._id.toString()) || []) {
+      addModel(provider, model);
+    }
+  }
+
+  const result = Array.from(byProvider.entries()).map(([provider, providerModels]) => ({
+    provider,
+    models: providerModels,
+  }));
+  console.log('[AI-TaskMapping] Available models loaded:', {
+    taskType,
+    providers: result.length,
+    models: result.reduce((sum, entry) => sum + entry.models.length, 0),
+  });
+  return result;
 }
 
 /**

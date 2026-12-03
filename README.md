@@ -8,30 +8,24 @@ app_file: Dockerfile
 pinned: false
 ---
 
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# Lucky Hub 2026
 
-# Run and deploy your AI Studio app
+Lucky Hub là nền tảng vận hành nội bộ cho cộng đồng/nhóm dinh dưỡng (NDD): quản lý hội viên và chỉ số sức khỏe, mục tiêu, cộng đồng, nhánh bảo trợ, kho hàng cá nhân, bán hàng theo cấp hội viên, bảng giá, hóa đơn và các tính năng AI hỗ trợ.
 
-This contains everything you need to run your app locally.
+## Chạy local
 
-View your app in AI Studio: https://ai.studio/apps/deadf569-6a8d-4c68-a9a7-e339eb5ce291
+**Yêu cầu:** Node.js 20 trở lên.
 
-## Run Locally
+1. Cài dependencies: `npm install`
+2. Tạo file `.env.local` từ mẫu [`.env.example`](.env.example) và điền các biến môi trường cần thiết cho môi trường của bạn.
+3. Chạy ứng dụng: `npm run dev`
+4. Kiểm tra TypeScript: `npm run lint`
 
-**Prerequisites:** Node.js
-
-
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+> Không commit file `.env` hoặc `.env.local` lên Git. Khi triển khai, hãy đặt biến môi trường trực tiếp trên host/nền tảng chạy ứng dụng.
 
 ## Quản lý kho hàng và bán hàng
 
-Lucky Hub có khu vực bán hàng với kho riêng cho từng người bán. Quản trị viên gán các quyền trong **Quản trị → Nhóm & phân quyền**:
+Lucky Hub có khu vực bán hàng với kho riêng cho từng người bán. Quản trị viên gán các quyền trong **Quản trị → Phân quyền**:
 
 | Quyền | Chức năng |
 |---|---|
@@ -47,7 +41,7 @@ Các quyền này độc lập. Có quyền quản lý kho không tự cấp quy
 1. Quản trị viên cấp các quyền phù hợp qua nhóm phân quyền.
 2. Hội viên cập nhật mã thẻ trong **Hồ sơ cá nhân**. Mã được chấp nhận theo dạng `VA12345678` hoặc `VNY1234567`; có thể nhập mã người bảo trợ tại cùng trang. Cấp độ chỉ được người có quyền quản lý cấp độ trong tuyến trên thay đổi.
 3. Người bán mở **Quản lý hàng hoá**, tạo danh mục ngay trong form sản phẩm hoặc chọn danh mục sẵn có; sau đó nhập SKU, tên hàng, PV, ảnh và ngưỡng cảnh báo tồn (mặc định 5). Khi nhập hàng, ghi số lượng và giá vốn thực tế để hệ thống lưu thành lô.
-4. Người có quyền `pricelist:manage` mở **Quản lý bảng giá** (cũng có trong menu **Khác** trên điện thoại), nhập toàn bộ giá SKU trong một lần, đặt tên bảng giá và thời gian hiệu lực. Có thể nhập giá nhập tham chiếu và các mức **Giá 100%**, **Giá 25%**, **Giá 35%**, **Giá 42%**, **Giá 50%**. Đây là tên các mức giá; giá tiền được nhập trực tiếp. Mỗi lần lưu tạo phiên bản lịch sử, dùng cả khi ghi nhận giao dịch bán bổ sung trong quá khứ.
+4. Người có quyền `pricelist:manage` mở **Bảng giá chung** (cũng có trong menu **Khác** trên điện thoại), nhập toàn bộ giá SKU trong một lần, đặt tên bảng giá và thời gian hiệu lực. Có thể nhập giá nhập tham chiếu và các mức **Giá 100%**, **Giá 25%**, **Giá 35%**, **Giá 42%**, **Giá 50%**. Đây là tên các mức giá; giá tiền được nhập trực tiếp. Mỗi lần lưu tạo phiên bản lịch sử, dùng cả khi ghi nhận giao dịch bán bổ sung trong quá khứ.
 5. Tạo đơn cho hội viên, khách lẻ hoặc tên tuỳ chỉnh. Giá được gợi ý theo cấp hội viên và có thể điều chỉnh trên đơn. Có thể thêm ghi chú, xem lịch sử, đổi người mua có lưu dấu vết, huỷ đơn hoặc hoàn một phần/toàn bộ hàng với lý do.
 6. Xem trước hoá đơn, xuất ảnh PNG hoặc in/lưu PDF. Người bán có thể lưu định dạng mặc định cùng tên cửa hàng, số điện thoại và địa chỉ. Kết nối máy in Bluetooth chưa thuộc giai đoạn này.
 
@@ -100,14 +94,3 @@ Quản trị viên mở **Cài đặt Hệ thống → THÔNG TIN CƠ BẢN** đ
 Logo hỗ trợ ImgBB (API Key), Cloudinary (Cloud Name, API Key và API Secret) hoặc S3 (Access Key, Secret Key, Bucket và Region). Với S3, bucket cần có bucket policy cho phép đọc công khai đối với các object trong `branding/*` để trình duyệt hiển thị URL đã lưu. Các thông tin bí mật của storage được mã hóa bằng `AI_ENCRYPTION_KEY`.
 
 Placeholder `<year>` trong mỗi dòng copyright được thay bằng năm hiện tại khi hiển thị. Ví dụ `© 2025-<year> Lucky Hub` sẽ hiển thị thành `© 2025- 2026 Lucky Hub` trong năm 2026.
-
-# maping hiện tại:
-# RENDER:
-# ACC: huyhoan76
-# Uptimerobot: huyhoan76
-# https://lucky-hub-2026.onrender.com
-
-# HUGGING FACE:
-# Acc: luckyhubvn
-# Uptimerobot: luckyhubvn
-# https://luckyhubvn-lucky-hub-2026.hf.space

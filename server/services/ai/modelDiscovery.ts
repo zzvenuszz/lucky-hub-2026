@@ -285,7 +285,12 @@ export async function getCachedModels(providerId: string, taskType?: string): Pr
     }
   }
 
-  return AIModel.find(query).sort({ isFreeTier: -1, 'capabilities.maxContext': -1 }).lean();
+  // Chỉ lấy trường giao diện quản trị cần (nơi gọi còn lại chỉ dùng
+  // length/modelId), tránh kéo pricing/metadata phát hiện model về client.
+  return AIModel.find(query)
+    .select('providerId modelId displayName isFreeTier capabilities isActive')
+    .sort({ isFreeTier: -1, 'capabilities.maxContext': -1 })
+    .lean();
 }
 
 /**

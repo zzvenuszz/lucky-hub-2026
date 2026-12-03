@@ -135,10 +135,10 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = memo(({ user, onLogout, ch
   const avatarUrl = user.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(user.fullName || 'Lucky Hub')}&backgroundColor=194f3b&textColor=ffffff`;
   const moreItems = [
     { id: 'profile', label: 'Hồ sơ cá nhân', icon: 'profile' as IconName },
-    ...(canManageInventory ? [{ id: 'inventory', label: 'Quản lý bán hàng', icon: 'inventory' as IconName }] : []),
+    ...(canManageInventory ? [{ id: 'inventory', label: 'Quản lý hàng hoá', icon: 'inventory' as IconName }] : []),
     ...(!canManageInventory && canSellInventory ? [{ id: 'inventory', label: 'Bán hàng', icon: 'inventory' as IconName }] : []),
     ...(canManageInventory || canSellInventory ? [{ id: 'inventory-reports', label: 'Báo cáo bán hàng', icon: 'report' as IconName }] : []),
-    ...(canManagePriceList ? [{ id: 'inventory-prices', label: 'Quản lý bảng giá', icon: 'inventory' as IconName }] : []),
+    ...(canManagePriceList ? [{ id: 'inventory-prices', label: 'Bảng giá chung', icon: 'inventory' as IconName }] : []),
     ...(canManageMemberLevels && !canManageInventory ? [{ id: 'member-levels', label: permissions.includes('members:level:manage:any') ? 'Quản lý cấp độ hội viên' : 'Cấp độ tuyến dưới', icon: 'inventory' as IconName }] : []),
     ...((canManageNdd || canAdminNdd || canManageBranches) ? [{ id: 'ndd', label: 'Nhánh & Quản lý NDD', icon: 'coach' as IconName }] : []),
     ...(isAdmin ? [{ id: 'admin', label: 'Quản trị', icon: 'admin' as IconName }] : []),

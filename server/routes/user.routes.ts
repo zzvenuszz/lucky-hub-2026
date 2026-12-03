@@ -366,6 +366,10 @@ router.delete('/:id',
   async (req: Request, res: Response) => {
     try {
       const userId = req.params.id;
+      if (String(userId) === String(req.user?.userId)) {
+        console.log('[UserRoutes] Self-delete blocked:', { userId });
+        return res.status(400).json({ message: 'Không thể xóa chính tài khoản đang đăng nhập' });
+      }
       const user = await User.findById(userId);
       if (!user) return res.status(404).json({ message: 'Không tìm thấy người dùng' });
 
