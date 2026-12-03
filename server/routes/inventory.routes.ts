@@ -9,6 +9,7 @@ import { AuditLog } from '../models/AuditLog.ts';
 import { uploadImageToStorageProvider } from '../services/storage/imageStorageService.ts';
 import { SystemSettings } from '../models/SystemSettings.ts';
 import { InventoryCategory, InventoryItem, InventoryLot, InventoryMovement, PriceListVersion, Sale, SellerPrintPreference } from '../models/Inventory.ts';
+import { SaleDraft } from '../models/SaleDraft.ts';
 import { buildInventoryAnalyticsReport } from '../services/inventoryReportService.ts';
 
 const router = Router();
@@ -893,6 +894,31 @@ router.put('/members/:id/level', anyLevelManager, async (req: Request, res: Resp
     console.log('[Inventory] Member level update completed:', { actorId: String(idOf(req)), targetId: String(target._id), previousLevel: previous, memberLevel: target.memberLevel });
     res.json({ id: String(target._id), memberLevel: target.memberLevel });
   } catch (error: any) { console.error('[Inventory] Member level update failed:', error); res.status(500).json({ message: error.message }); }
+});
+
+router.get('/sales/draft', inventorySeller, async (req: Request, res: Response) => {
+  try {
+    const draft = await SaleDraft.findOne({ ownerId: idOf(req) }).lean() as any;
+    res.json(draft?.data || null);
+  } catch (error: any) { console.error('[Inventory] Sale draft load failed:', error); res.status(500).json({ message: error.message }); }
+});
+
+router.put('/sales/draft', inventorySeller, async (req: Request, res: Response) => {
+  try {
+    const data = req.body?.data;
+    if (!data || !Array.isArray(data.cart) || data.cart.length > 500) return res.status(400).json({ message: 'Thông tin đơn nháp không hợp lệ.' });
+    const draft = await SaleDraft.findOneAndUpdate({ ownerId: idOf(req) }, { $set: { data } }, { upsert: true, new: true, runValidators: true });
+    console.log('[Inventory] Sale draft saved:', { ownerId: String(idOf(req)), lines: data.cart.length });
+    res.json({ saved: true, updatedAt: draft.updatedAt });
+  } catch (error: any) { console.error('[Inventory] Sale draft save failed:', error); res.status(500).json({ message: error.message }); }
+});
+
+router.delete('/sales/draft', inventorySeller, async (req: Request, res: Response) => {
+  try {
+    await SaleDraft.deleteOne({ ownerId: idOf(req) });
+    console.log('[Inventory] Sale draft cleared:', { ownerId: String(idOf(req)) });
+    res.json({ deleted: true });
+  } catch (error: any) { console.error('[Inventory] Sale draft clear failed:', error); res.status(500).json({ message: error.message }); }
 });
 
 router.get('/sales', inventorySeller, async (req: Request, res: Response) => {

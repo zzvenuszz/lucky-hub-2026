@@ -22,7 +22,7 @@ export interface PreselectedBuyer {
   address?: string;
   phoneNumber?: string;
 }
-interface Props { user: User; initialPricesOnly?: boolean; initialLevelsOnly?: boolean; initialTab?: Tab; initialBuyer?: PreselectedBuyer | null; onConsumeInitialBuyer?: () => void; onSaleCartShortcutChange?: (shortcut: { count: number; onClick: () => void } | null) => void; }
+interface Props { user: User; initialPricesOnly?: boolean; initialLevelsOnly?: boolean; initialTab?: Tab; initialBuyer?: PreselectedBuyer | null; onConsumeInitialBuyer?: () => void; onSaleCartCountChange?: (count: number) => void; onConsumeInitialTab?: () => void; }
 type Tab = 'overview' | 'stock' | 'sale' | 'history' | 'prices' | 'reports' | 'levels' | 'settings';
 type PriceField = 'price100' | 'price25' | 'price35' | 'price42' | 'price50';
 const LEVELS = [
@@ -52,7 +52,7 @@ const tabs: Array<{ id: Tab; label: string; icon: string }> = [
   { id: 'history', label: 'Lịch sử', icon: '↻' }, { id: 'prices', label: 'Bảng giá', icon: '＄' }, { id: 'reports', label: 'Báo cáo', icon: '▤' }, { id: 'levels', label: 'Tuyến hội viên', icon: '⌘' }, { id: 'settings', label: 'Hoá đơn', icon: '⚙' },
 ];
 
-const InventoryDashboard: React.FC<Props> = memo(({ user, initialPricesOnly = false, initialLevelsOnly = false, initialTab, initialBuyer, onConsumeInitialBuyer, onSaleCartShortcutChange }) => {
+const InventoryDashboard: React.FC<Props> = memo(({ user, initialPricesOnly = false, initialLevelsOnly = false, initialTab, initialBuyer, onConsumeInitialBuyer, onSaleCartCountChange, onConsumeInitialTab }) => {
   const permissions: string[] = (user as any).permissions || [];
   const canInventory = permissions.includes('inventory:manage');
   const canSell = permissions.includes('inventory:sell');
@@ -64,10 +64,10 @@ const InventoryDashboard: React.FC<Props> = memo(({ user, initialPricesOnly = fa
   const [tab, setTab] = useState<Tab>(initialBuyer ? 'sale' : initialTab ? initialTab : initialLevelsOnly ? 'levels' : initialPricesOnly ? 'prices' : 'overview');
   useEffect(() => {
     if (initialBuyer) setTab('sale');
-    else if (initialTab) setTab(initialTab);
+    else if (initialTab) { setTab(initialTab); onConsumeInitialTab?.(); }
     else if (initialLevelsOnly) setTab('levels');
     else if (initialPricesOnly) setTab('prices');
-  }, [initialBuyer, initialTab, initialLevelsOnly, initialPricesOnly]);
+  }, [initialBuyer, initialTab, initialLevelsOnly, initialPricesOnly, onConsumeInitialTab]);
   const [items, setItems] = useState<any[]>([]); const [categories, setCategories] = useState<any[]>([]); const [overview, setOverview] = useState<any>(null); const [movements, setMovements] = useState<any[]>([]); const [priceVersions, setPriceVersions] = useState<any[]>([]); const [salePriceList, setSalePriceList] = useState<any>(null);
   const [priceProducts, setPriceProducts] = useState<any[]>([]);
   const [sales, setSales] = useState<any[]>([]); const [members, setMembers] = useState<any[]>([]); const [downline, setDownline] = useState<any[]>([]); const [preference, setPreference] = useState<any>({ format: 'pdf' });
@@ -76,7 +76,7 @@ const InventoryDashboard: React.FC<Props> = memo(({ user, initialPricesOnly = fa
   const [stockCategoryFilter, setStockCategoryFilter] = useState('');
   const [saleCategoryFilter, setSaleCategoryFilter] = useState('');
   const [buyerAddress, setBuyerAddress] = useState(''); const [buyerPhone, setBuyerPhone] = useState('');
-  const [buyerType, setBuyerType] = useState<'member' | 'custom'>('custom'); const [customBuyer, setCustomBuyer] = useState('');
+  const [buyerType, setBuyerType] = useState<'member' | 'custom'>('member'); const [customBuyer, setCustomBuyer] = useState('');
   useEffect(() => {
     if (!initialBuyer) return;
     console.log('[InventoryUI] Preselecting buyer from NDD quick order:', initialBuyer);
@@ -107,7 +107,9 @@ const InventoryDashboard: React.FC<Props> = memo(({ user, initialPricesOnly = fa
   const [newCategoryName, setNewCategoryName] = useState(''); const [showCategoryModal, setShowCategoryModal] = useState(false);
   const [showBarcodeScanner, setShowBarcodeScanner] = useState(false);
   const [showSaleBarcodeScanner, setShowSaleBarcodeScanner] = useState(false);
-  const [cart, setCart] = useState<any[]>([]); const [orderPriceField, setOrderPriceField] = useState<PriceField>('price100'); const [note, setNote] = useState(''); const [soldAt, setSoldAt] = useState(toDateTimeLocalValue()); const [soldAtEdited, setSoldAtEdited] = useState(false); const [demoMode, setDemoMode] = useState(false);
+  const [cart, setCart] = useState<any[]>([]); const [orderPriceField, setOrderPriceField] = useState<PriceField>('price25'); const [note, setNote] = useState(''); const [soldAt, setSoldAt] = useState(toDateTimeLocalValue()); const [soldAtEdited, setSoldAtEdited] = useState(false); const [demoMode, setDemoMode] = useState(false);
+  const [saleDraftLoaded, setSaleDraftLoaded] = useState(false);
+  const saleDraftSnapshotRef = useRef<any>(null);
   const cartSectionRef = useRef<HTMLElement>(null);
   const [levelEntries, setLevelEntries] = useState<any[]>([]); const [reportPeriod, setReportPeriod] = useState('month'); const [memberReport, setMemberReport] = useState<any[]>([]);
   const [priceEffective, setPriceEffective] = useState(toDateTimeLocalValue());
@@ -126,6 +128,63 @@ const InventoryDashboard: React.FC<Props> = memo(({ user, initialPricesOnly = fa
   const selectedNutritionAddress = nutritionInvoiceAddresses.find(group => group.id === invoiceAddressSelection);
   const invoiceSellerAddress = selectedNutritionAddress?.address || (invoiceAddressSelection === 'personal' ? sellerProfile.address : '');
   const hasSellerDetails = Boolean(sellerProfile.name && sellerProfile.phone && invoiceSellerAddress && invoiceAddressesReady);
+
+  const isBuyerReady = buyerType === 'member'
+    ? Boolean(selectedMember?.id && buyerAddress.trim() && buyerPhone.trim())
+    : Boolean(customBuyer.trim() && buyerAddress.trim() && buyerPhone.trim());
+
+  saleDraftSnapshotRef.current = { cart, buyerType, selectedMember, customBuyer, buyerAddress, buyerPhone, note, soldAt, soldAtEdited, orderPriceField };
+
+  useEffect(() => {
+    let active = true;
+    Database.inventory.getSaleDraft().then(saved => {
+      if (!active) return;
+      if (saved && Array.isArray(saved.cart) && saved.cart.length) {
+        setCart(saved.cart);
+        if (!initialBuyer) {
+          setBuyerType(saved.buyerType === 'custom' ? 'custom' : 'member');
+          setSelectedMember(saved.selectedMember || null);
+          setCustomBuyer(String(saved.customBuyer || ''));
+          setBuyerAddress(String(saved.buyerAddress || ''));
+          setBuyerPhone(String(saved.buyerPhone || ''));
+          setMemberQuery('');
+        }
+        setNote(String(saved.note || ''));
+        setSoldAt(typeof saved.soldAt === 'string' && saved.soldAt ? saved.soldAt : toDateTimeLocalValue());
+        setSoldAtEdited(Boolean(saved.soldAtEdited));
+        setOrderPriceField(saved.orderPriceField || 'price25');
+        console.log('[InventoryUI] Saved sale draft restored:', { lines: saved.cart.length, buyerType: saved.buyerType || 'member' });
+      }
+      setSaleDraftLoaded(true);
+    }).catch(error => {
+      console.error('[InventoryUI] Sale draft restore failed:', error);
+      if (active) setSaleDraftLoaded(true);
+    });
+    return () => { active = false; };
+  }, [initialBuyer]);
+
+  useEffect(() => {
+    if (!saleDraftLoaded || demoMode) return;
+    const timer = window.setTimeout(() => {
+      if (!cart.length) {
+        Database.inventory.clearSaleDraft().catch(error => console.error('[InventoryUI] Sale draft clear failed:', error));
+        onSaleCartCountChange?.(0);
+        return;
+      }
+      const data = { cart, buyerType, selectedMember, customBuyer, buyerAddress, buyerPhone, note, soldAt, soldAtEdited, orderPriceField };
+      Database.inventory.saveSaleDraft(data).then(() => console.log('[InventoryUI] Sale draft autosaved:', { lines: cart.length, quantity: cart.reduce((sum, line) => sum + (Number(line.quantity) || 0), 0) }))
+        .catch(error => console.error('[InventoryUI] Sale draft autosave failed:', error));
+      onSaleCartCountChange?.(cart.reduce((sum, line) => sum + Math.max(0, Number(line.quantity) || 0), 0));
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [saleDraftLoaded, demoMode, cart, buyerType, selectedMember, customBuyer, buyerAddress, buyerPhone, note, soldAt, soldAtEdited, orderPriceField, onSaleCartCountChange]);
+
+  useEffect(() => () => {
+    const snapshot = saleDraftSnapshotRef.current;
+    if (!snapshot?.cart?.length) return;
+    console.log('[InventoryUI] Flushing sale draft before leaving sales screen:', { lines: snapshot.cart.length });
+    Database.inventory.saveSaleDraft(snapshot).catch(error => console.error('[InventoryUI] Sale draft flush failed:', error));
+  }, []);
 
   const loadCore = useCallback(async () => {
     if (!canUseInventory) return;
@@ -284,6 +343,8 @@ const InventoryDashboard: React.FC<Props> = memo(({ user, initialPricesOnly = fa
     const clearedCount = cart.length;
     setCart([]);
     setNote('');
+    Database.inventory.clearSaleDraft().then(() => console.log('[InventoryUI] Sale draft deleted after clearing cart:', { clearedCount }))
+      .catch(error => console.error('[InventoryUI] Sale draft deletion after clear failed:', error));
     console.log('[InventoryUI] Cart cleared:', { clearedCount });
   }, [cart.length]);
   const handleToggleDemoMode = useCallback(() => {
@@ -302,6 +363,12 @@ const InventoryDashboard: React.FC<Props> = memo(({ user, initialPricesOnly = fa
     }
   }, [demoMode, cart.length, showMessage]);
   const addToCart = (item: any, scannedSku = item.sku) => {
+    if (!isBuyerReady) {
+      showMessage(buyerType === 'member'
+        ? 'Hãy chọn hội viên và điền đủ địa chỉ, số điện thoại trước khi thêm sản phẩm.'
+        : 'Hãy điền tên, địa chỉ và số điện thoại khách lẻ trước khi thêm sản phẩm.');
+      return;
+    }
     if (!demoMode && Number(item.quantity || 0) <= 0) {
       showMessage(`Sản phẩm ${item.name} chưa có tồn kho trong kho cá nhân của bạn.`);
       return;
@@ -346,15 +413,11 @@ const InventoryDashboard: React.FC<Props> = memo(({ user, initialPricesOnly = fa
   const totalPv = Number(cartPvBreakdown.reduce((sum, line) => sum + line.totalPv, 0).toFixed(2));
   const hasInvalidCartQuantity = cart.some(line => !Number.isInteger(Number(line.quantity)) || Number(line.quantity) < 1);
   const cartTotalQuantity = cart.reduce((sum, line) => sum + Math.max(0, Number(line.quantity) || 0), 0);
-  const handleCartShortcutClick = useCallback(() => {
-    setTab('sale');
-    window.requestAnimationFrame(() => window.requestAnimationFrame(() => cartSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })));
-    console.log('[InventoryUI] Cart shortcut clicked:', { cartTotalQuantity });
-  }, [cartTotalQuantity]);
+  useEffect(() => { onSaleCartCountChange?.(canUseInventory ? cartTotalQuantity : 0); }, [canUseInventory, cartTotalQuantity, onSaleCartCountChange]);
   useEffect(() => {
-    onSaleCartShortcutChange?.(canUseInventory && tab === 'sale' ? { count: cartTotalQuantity, onClick: handleCartShortcutClick } : null);
-  }, [canUseInventory, tab, cartTotalQuantity, handleCartShortcutClick, onSaleCartShortcutChange]);
-  useEffect(() => () => onSaleCartShortcutChange?.(null), [onSaleCartShortcutChange]);
+    if (tab !== 'sale' || !cart.length) return;
+    window.requestAnimationFrame(() => window.requestAnimationFrame(() => cartSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })));
+  }, [tab, saleDraftLoaded]);
   useEffect(() => {
     if (!cartPvBreakdown.length) return;
     console.log('[InventoryUI] Cart PV recalculated:', { lines: cartPvBreakdown, totalPv });
@@ -364,7 +427,7 @@ const InventoryDashboard: React.FC<Props> = memo(({ user, initialPricesOnly = fa
     if (!cart.length) return showMessage('Hãy chọn ít nhất một mặt hàng.');
     if (hasInvalidCartQuantity) return showMessage('Hãy nhập số lượng hợp lệ cho từng sản phẩm trong giỏ hàng.');
     if (!hasSellerDetails) return showMessage(!sellerProfile.name || !sellerProfile.phone ? 'Hãy cập nhật họ tên và số điện thoại trong hồ sơ người bán.' : 'Hãy chọn địa chỉ NDD hoặc cập nhật địa chỉ cá nhân trong hồ sơ người bán.');
-    if (!buyerAddress.trim() || !buyerPhone.trim()) return showMessage('Cần nhập địa chỉ và số điện thoại người mua để hoàn tất đơn hàng.');
+    if (!isBuyerReady) return showMessage(buyerType === 'member' ? 'Hãy chọn hội viên và điền đủ địa chỉ, số điện thoại người mua.' : 'Hãy điền đủ tên, địa chỉ và số điện thoại khách lẻ.');
     const unavailableLine = cart.find(line => Number(items.find(item => String(item.id || item._id) === String(line.itemId))?.quantity || 0) < Number(line.quantity));
     if (unavailableLine) return showMessage(`Tồn kho hiện tại không đủ cho ${unavailableLine.name}.`);
     setBusy(true);
@@ -372,7 +435,7 @@ const InventoryDashboard: React.FC<Props> = memo(({ user, initialPricesOnly = fa
       const saleTime = soldAtEdited ? parseDateTimeLocalValue(soldAt) : new Date();
       if (Number.isNaN(saleTime.getTime())) throw new Error('Thời gian bán hàng không hợp lệ.');
       const result = await Database.inventory.saveSale({ buyerType, buyerUserId: selectedMember?.id, buyerName: buyerType === 'custom' ? customBuyer.trim() : selectedMember?.fullName, buyerAddress: buyerAddress.trim(), buyerPhone: buyerPhone.trim(), sellerAddressGroupId: selectedNutritionAddress?.id, lines: cart.map(line => ({ itemId: line.itemId, sku: line.sku, quantity: Number(line.quantity), priceField: line.priceField })), soldAt: saleTime.toISOString(), note });
-      if (result) { setInvoice(result); setCart([]); setNote(''); setSelectedMember(null); setBuyerType('custom'); setCustomBuyer(''); setBuyerAddress(''); setBuyerPhone(''); setSoldAt(toDateTimeLocalValue()); setSoldAtEdited(false); showMessage(`Đã tạo hoá đơn ${result.invoiceNumber}.`); await reload(); }
+      if (result) { setInvoice(result); setCart([]); Database.inventory.clearSaleDraft().catch(error => console.error('[InventoryUI] Sale draft cleanup after successful sale failed:', error)); setNote(''); setSelectedMember(null); setBuyerType('member'); setCustomBuyer(''); setBuyerAddress(''); setBuyerPhone(''); setSoldAt(toDateTimeLocalValue()); setSoldAtEdited(false); showMessage(`Đã tạo hoá đơn ${result.invoiceNumber}.`); await reload(); }
     } catch (error: any) { showMessage(error.message || 'Không thể lưu hoá đơn.'); }
     finally { setBusy(false); }
   };
@@ -730,9 +793,9 @@ const InventoryDashboard: React.FC<Props> = memo(({ user, initialPricesOnly = fa
       {buyerType === 'custom' && <input required value={customBuyer} onChange={e => setCustomBuyer(e.target.value)} placeholder="Tên khách lẻ" className="w-full min-w-0 max-w-full rounded-xl bg-slate-100 p-3" />}
       <div className="grid w-full min-w-0 gap-3 rounded-2xl bg-emerald-50/70 p-4 sm:grid-cols-2"><p className="text-xs text-emerald-900 sm:col-span-2">{buyerType === 'member' ? 'Thông tin được điền từ hồ sơ hội viên; người bán có thể bổ sung hoặc sửa nếu hồ sơ còn thiếu.' : 'Nhập thông tin liên hệ người mua để lưu trên hóa đơn.'}</p><label className="text-xs font-bold text-slate-600">Địa chỉ người mua<input required value={buyerAddress} onChange={e => setBuyerAddress(e.target.value)} placeholder="Địa chỉ" className="mt-1 w-full min-w-0 max-w-full rounded-xl bg-white p-3 text-sm font-normal" /></label><label className="text-xs font-bold text-slate-600">Số điện thoại người mua<input required type="tel" value={buyerPhone} onChange={e => setBuyerPhone(e.target.value)} placeholder="Số điện thoại" className="mt-1 w-full min-w-0 max-w-full rounded-xl bg-white p-3 text-sm font-normal" /></label></div>
       <div className="space-y-2">
-        <div className="flex flex-wrap gap-2"><input value={q} onChange={e => setQ(e.target.value)} placeholder="Tìm hàng trong kho" className="min-w-0 flex-1 rounded-xl bg-slate-100 p-3" /><button type="button" onClick={() => setShowSaleBarcodeScanner(true)} className="shrink-0 rounded-xl bg-indigo-50 px-3 py-2 text-sm font-bold text-indigo-800">📷 Quét mã</button></div>
+        <div className="flex flex-wrap gap-2"><input value={q} onChange={e => setQ(e.target.value)} placeholder="Tìm hàng trong kho" className="min-w-0 flex-1 rounded-xl bg-slate-100 p-3" /><button type="button" onClick={() => { if (!isBuyerReady) return showMessage(buyerType === 'member' ? 'Hãy chọn hội viên và điền đủ địa chỉ, số điện thoại trước.' : 'Hãy điền tên, địa chỉ và số điện thoại khách lẻ trước.'); setShowSaleBarcodeScanner(true); }} className="shrink-0 rounded-xl bg-indigo-50 px-3 py-2 text-sm font-bold text-indigo-800">📷 Quét mã</button></div>
         <div className="flex flex-wrap items-center gap-2"><label htmlFor="sale-category-filter" className="text-xs font-bold text-slate-600">Danh mục</label><select id="sale-category-filter" data-testid="sale-category-filter" value={saleCategoryFilter} onChange={event => handleSaleCategoryFilterChange(event.target.value)} className="min-w-0 flex-1 rounded-xl bg-slate-100 px-3 py-2 text-xs font-semibold sm:max-w-xs sm:text-sm"><option value="">Tất cả danh mục</option><option value={UNGROUPED_CATEGORY_FILTER}>Chưa phân loại</option>{categories.map(category => <option key={category._id} value={String(category._id)}>{category.name}</option>)}</select>{saleCategoryFilter && <button type="button" data-testid="clear-sale-category-filter" onClick={clearSaleCategoryFilter} className="rounded-lg px-2 py-1 text-xs font-bold text-slate-500 hover:bg-slate-100 hover:text-rose-600" aria-label="Bỏ lọc danh mục bán hàng">× Bỏ lọc</button>}</div>
-        <div className="grid min-w-0 gap-2 sm:grid-cols-2">{saleItems.map(item => <button key={item.id} onClick={() => addToCart(item)} disabled={!demoMode && item.quantity <= 0} className="flex min-w-0 items-center justify-between gap-2 rounded-xl border p-3 text-left disabled:opacity-40"><span className="min-w-0 flex-1 overflow-hidden"><b className="block truncate">{item.name}</b>{item.archived && <span className="mt-0.5 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">Bán nốt tồn</span>}<small className="block break-words text-slate-500">{(item.skus?.length ? item.skus : [item.sku]).join(', ')} · {item.quantity} tồn · {item.pv} PV</small></span><span className="shrink-0 rounded-lg bg-emerald-50 px-3 py-2 font-black text-emerald-800">+</span></button>)}</div>
+        <div className="grid min-w-0 gap-2 sm:grid-cols-2">{saleItems.map(item => <button key={item.id} onClick={() => addToCart(item)} disabled={!isBuyerReady || (!demoMode && item.quantity <= 0)} className="flex min-w-0 items-center justify-between gap-2 rounded-xl border p-3 text-left disabled:opacity-40"><span className="min-w-0 flex-1 overflow-hidden"><b className="block truncate">{item.name}</b>{item.archived && <span className="mt-0.5 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">Bán nốt tồn</span>}<small className="block break-words text-slate-500">{(item.skus?.length ? item.skus : [item.sku]).join(', ')} · {item.quantity} tồn · {item.pv} PV</small></span><span className="shrink-0 rounded-lg bg-emerald-50 px-3 py-2 font-black text-emerald-800">+</span></button>)}</div>
         {!saleItems.length && <p className="py-6 text-center text-sm text-slate-500">Không có sản phẩm phù hợp với tìm kiếm hoặc danh mục.</p>}
       </div></div>
       <aside ref={cartSectionRef} className="h-fit w-full min-w-0 max-w-full scroll-mt-24 space-y-3 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200"><div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-black">Giỏ hàng <span className="text-sm text-slate-400">({cart.length})</span></h2><div className="flex flex-wrap items-center gap-2"><label htmlFor="order-default-price" className="text-xs font-bold text-slate-600">Chiết khấu mặc định</label><select id="order-default-price" data-testid="order-default-price" value={orderPriceField} onChange={event => handleOrderPriceFieldChange(event.target.value as PriceField)} className="max-w-44 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-bold text-slate-800">{PRICE_TIERS.map(tier => <option key={tier.field} value={tier.field}>{tier.discount} · {tier.label}</option>)}</select>{cart.length > 0 && <button type="button" data-testid="clear-sale-cart" onClick={clearCart} className="rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs font-bold text-rose-700">Xóa trống giỏ</button>}</div></div>{cart.map(line => <div key={line.itemId} className="w-full min-w-0 rounded-xl bg-slate-50 p-3"><div className="flex min-w-0 justify-between gap-2 text-sm"><b className="min-w-0 break-words">{line.name}</b><button onClick={() => setCart(old => old.filter(x => x.itemId !== line.itemId))} aria-label="Xoá hàng">×</button></div><div className="mt-2 grid min-w-0 grid-cols-2 gap-2"><label className="min-w-0 text-xs text-slate-500">Số lượng<input type="number" inputMode="numeric" min="1" max={!demoMode && line.available > 0 ? line.available : undefined} value={line.quantity} onChange={event => { const raw = event.target.value; if (!raw) { updateCartLine(line.itemId, { quantity: '' }); return; } const requested = Math.max(1, Math.trunc(Number(raw) || 1)); updateCartLine(line.itemId, { quantity: !demoMode && line.available > 0 ? Math.min(line.available, requested) : requested }); }} onBlur={() => { if (!Number.isInteger(Number(line.quantity)) || Number(line.quantity) < 1) updateCartLine(line.itemId, { quantity: 1 }); }} className="mt-1 w-full rounded-lg bg-white p-2 text-sm text-slate-900" /></label><label className="min-w-0 text-xs text-slate-500">Mức giá<select value={line.priceField} onChange={e => { const priceField = e.target.value as PriceField; const tier = PRICE_TIERS.find(option => option.field === priceField) || PRICE_TIERS[0]; const entry = salePriceList?.entries?.find((price: any) => price.sku === (line.priceSku || line.sku)) || salePriceList?.entries?.find((price: any) => (line.skus || []).includes(price.sku)); updateCartLine(line.itemId, { priceField, priceLevel: tier.label, manualPriceLevel: true, unitPrice: Number(entry?.[priceField] || 0) }); }} className="mt-1 w-full rounded-lg bg-white p-2 text-sm text-slate-900">{PRICE_TIERS.map(tier => <option key={tier.field} value={tier.field}>{tier.label}</option>)}</select></label></div><p className="mt-2 text-xs font-bold text-emerald-800">PV/sp {cartPvByItemId.get(String(line.itemId))?.unitPv || 0} × {Number(line.quantity) || 0} = {cartPvByItemId.get(String(line.itemId))?.totalPv || 0} PV</p><p className="mt-1 text-[11px] text-slate-500">{line.priceLevel}: {money(line.unitPrice)}{line.manualPriceLevel && line.priceField !== line.defaultPriceField ? ` · Mặc định đơn: ${PRICE_TIERS.find(tier => tier.field === line.defaultPriceField)?.discount || '0%'}` : ''}</p></div>)}<textarea value={note} onChange={e => setNote(e.target.value)} placeholder="Ghi chú trên hoá đơn (không bắt buộc)" className="min-h-20 w-full min-w-0 max-w-full rounded-xl bg-slate-100 p-3 text-sm" /><div className="flex min-w-0 justify-between gap-2 text-sm"><span>Tổng PV</span><b className="min-w-0 break-words text-right">{totalPv}</b></div><div className="flex min-w-0 justify-between gap-2 border-t pt-3 text-lg"><b>Tổng tiền</b><b className="min-w-0 break-all text-right">{money(total)}</b></div><button disabled={busy || !hasSellerDetails || !cart.length || hasInvalidCartQuantity || !buyerAddress.trim() || !buyerPhone.trim() || (buyerType === 'member' && !selectedMember) || (buyerType === 'custom' && !customBuyer.trim())} onClick={submitSale} className="w-full rounded-xl bg-emerald-700 py-3 font-black text-white disabled:opacity-40">{busy ? 'Đang lưu…' : 'Xác nhận bán hàng'}</button><button type="button" disabled={busy || !hasSellerDetails || !cart.length || hasInvalidCartQuantity || !buyerAddress.trim() || !buyerPhone.trim() || (buyerType === 'member' && !selectedMember) || (buyerType === 'custom' && !customBuyer.trim())} onClick={previewProvisionalInvoice} className="w-full rounded-xl bg-amber-100 py-3 font-black text-amber-900 disabled:opacity-40">Xem trước / In tạm tính</button></aside>

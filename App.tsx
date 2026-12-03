@@ -47,8 +47,30 @@ const App: React.FC = () => {
   const logoutRequestRef = useRef<Promise<void> | null>(null);
   const [activeTab, setActiveTab] = useState('dashboard');
   const [preselectedSaleBuyer, setPreselectedSaleBuyer] = useState<PreselectedBuyer | null>(null);
-  const [saleCartShortcut, setSaleCartShortcut] = useState<{ count: number; onClick: () => void } | null>(null);
-  const handleSaleCartShortcutChange = useCallback((shortcut: { count: number; onClick: () => void } | null) => setSaleCartShortcut(shortcut), []);
+  const [saleCartCount, setSaleCartCount] = useState(0);
+  const [openSaleCart, setOpenSaleCart] = useState(false);
+  const handleSaleCartCountChange = useCallback((count: number) => setSaleCartCount(count), []);
+  const handleOpenSaleCart = useCallback(() => {
+    console.log('[App] Opening saved sale cart:', { quantity: saleCartCount });
+    setOpenSaleCart(true);
+    setActiveTab('inventory');
+  }, [saleCartCount]);
+  const handleConsumeOpenSaleCart = useCallback(() => setOpenSaleCart(false), []);
+  useEffect(() => {
+    const permissions = (currentUser as any)?.permissions || [];
+    if (!currentUser || (!permissions.includes('inventory:manage') && !permissions.includes('inventory:sell'))) {
+      setSaleCartCount(0);
+      return;
+    }
+    let active = true;
+    Database.inventory.getSaleDraft().then(draft => {
+      if (!active) return;
+      const quantity = Array.isArray(draft?.cart) ? draft.cart.reduce((sum: number, line: any) => sum + Math.max(0, Number(line.quantity) || 0), 0) : 0;
+      setSaleCartCount(quantity);
+      console.log('[App] Saved sale cart count loaded:', { quantity });
+    }).catch(error => console.error('[App] Saved sale cart count load failed:', error));
+    return () => { active = false; };
+  }, [currentUser]);
   const handleQuickCreateOrderFromNdd = useCallback((buyer: PreselectedBuyer) => {
     console.log('[App] Quick create order from NDD for buyer:', buyer);
     setPreselectedSaleBuyer(buyer);
@@ -673,7 +695,7 @@ const App: React.FC = () => {
       <ModalStackProvider>
       <ToastProvider>
       <ChatProvider currentUser={currentUser!} users={users} knowledge={knowledge} rules={rules}>
-        <Layout user={currentUser!} onLogout={handleLogout} activeTab={activeTab} setActiveTab={setActiveTab} isChatOpen={isChatOpen} onChatToggle={(open) => setIsChatOpen(previous => typeof open === 'boolean' ? open : !previous)} isSystemLogOpen={isLogOpen} onSystemLogToggle={() => setIsLogOpen(open => !open)} branding={systemBranding} saleCartShortcut={saleCartShortcut}>
+        <Layout user={currentUser!} onLogout={handleLogout} activeTab={activeTab} setActiveTab={setActiveTab} isChatOpen={isChatOpen} onChatToggle={(open) => setIsChatOpen(previous => typeof open === 'boolean' ? open : !previous)} isSystemLogOpen={isLogOpen} onSystemLogToggle={() => setIsLogOpen(open => !open)} branding={systemBranding} saleCartShortcut={saleCartCount > 0 ? { count: saleCartCount, onClick: handleOpenSaleCart } : null}>
         {activeTab === 'dashboard' && <Dashboard user={currentUser!} users={users} onAddMetric={(targetId) => handleOpenMetricForm(targetId)} refreshTrigger={refreshTrigger} />}
         {activeTab === 'community' && <NewsFeed currentUser={currentUser!} users={users} />}
         {activeTab === 'metrics' && <MetricsManagement user={currentUser!} users={users} onAddMetric={(uid) => handleOpenMetricForm(uid)} refreshTrigger={refreshTrigger} />}
@@ -707,7 +729,7 @@ const App: React.FC = () => {
         }} />}
         {activeTab === 'admin' && isAdmin && <AdminPanel currentUser={currentUser!} users={users} knowledge={knowledge} rules={rules} onRefresh={fetchData} />}
         {['ndd', 'ndd-admin', 'systemndd'].includes(activeTab) && <NDDDashboard currentUser={currentUser!} users={users} onRefresh={fetchData} onQuickCreateOrder={handleQuickCreateOrderFromNdd} />}
-        {activeTab === 'inventory' && ((currentUser! as any).permissions?.includes('inventory:manage') || (currentUser! as any).permissions?.includes('inventory:sell')) && <InventoryDashboard user={currentUser!} initialBuyer={preselectedSaleBuyer} onConsumeInitialBuyer={handleConsumePreselectedBuyer} onSaleCartShortcutChange={handleSaleCartShortcutChange} />}
+        {activeTab === 'inventory' && ((currentUser! as any).permissions?.includes('inventory:manage') || (currentUser! as any).permissions?.includes('inventory:sell')) && <InventoryDashboard user={currentUser!} initialTab={openSaleCart ? 'sale' : undefined} onConsumeInitialTab={handleConsumeOpenSaleCart} initialBuyer={preselectedSaleBuyer} onConsumeInitialBuyer={handleConsumePreselectedBuyer} onSaleCartCountChange={handleSaleCartCountChange} />}
         {activeTab === 'inventory-reports' && ((currentUser! as any).permissions?.includes('inventory:manage') || (currentUser! as any).permissions?.includes('inventory:sell')) && <InventoryDashboard user={currentUser!} initialTab="reports" />}
         {activeTab === 'inventory-prices' && (currentUser! as any).permissions?.includes('pricelist:manage') && <InventoryDashboard user={currentUser!} initialPricesOnly />}
         {activeTab === 'member-levels' && ((currentUser! as any).permissions?.includes('members:level:manage') || (currentUser! as any).permissions?.includes('members:level:manage:any')) && <InventoryDashboard user={currentUser!} initialLevelsOnly />}
