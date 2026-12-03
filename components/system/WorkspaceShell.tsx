@@ -227,7 +227,7 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = memo(({ user, onLogout, ch
           <div className="lh-topbar-left">
             <button className="lh-icon-button lh-menu-trigger" aria-label="Mở menu điều hướng" aria-expanded={isDrawerOpen} onClick={() => setIsDrawerOpen(true)}><Icon name="menu" /></button>
             <img className="lh-topbar-logo" src={branding.logoUrl || '/favicon/luckyhub.png'} alt="" width="30" height="30" />
-            <div className="lh-topbar-title">{activeTab === 'admin' ? <><h1 className="lh-page-title">🛡️ Quản trị hệ thống</h1><div className="lh-context">Admin Center</div></> : <h1 className="lh-page-title">{pageTitle}</h1>}</div>
+            <div className="lh-topbar-title">{activeTab === 'admin' ? <><h1 className="lh-page-title">Quản trị</h1><div className="lh-context">Admin Center</div></> : <h1 className="lh-page-title">{pageTitle}</h1>}</div>
           </div>
           <div className="lh-topbar-actions">
             <div className="lh-topbar-notifications"><NotificationBell currentUser={user} /></div>

@@ -121,17 +121,17 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser, users, knowledge, 
               onClick={() => selectGroup(group)}
               aria-label={group.label}
               aria-current={activeGroup.id === group.id ? 'page' : undefined}
-              className={`flex min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-1 py-2.5 text-center text-[10px] font-black uppercase tracking-wide transition-all md:px-3 md:text-[11px] ${activeGroup.id === group.id ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700'}`}
+              className={`flex min-w-0 flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-xl px-0.5 py-2 text-center text-[10px] font-black uppercase tracking-normal transition-all sm:flex-row sm:gap-1.5 sm:px-2 sm:py-2.5 sm:tracking-wide md:px-3 md:text-[11px] ${activeGroup.id === group.id ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700'}`}
             >
-              <span className="shrink-0 text-sm" aria-hidden="true">{group.icon}</span>
-              <span className="truncate">{group.label}</span>
+              <span className="shrink-0 text-base leading-none sm:text-sm" aria-hidden="true">{group.icon}</span>
+              <span>{group.label}</span>
             </button>
           ))}
         </div>
 
         {/* Tab phụ của nhóm đang chọn (Nhật ký và Cài đặt không có tab phụ) */}
         {activeGroup.tabs.length > 1 && (
-          <div className="flex gap-1.5 overflow-x-auto rounded-2xl border border-slate-200 bg-white/80 p-1.5 shadow-sm">
+          <div className={`grid gap-1.5 rounded-2xl border border-slate-200 bg-white/80 p-1.5 shadow-sm ${activeGroup.tabs.length > 2 ? 'grid-cols-2 md:grid-cols-4' : 'grid-cols-2'}`}>
             {activeGroup.tabs.map(tab => (
               <button
                 key={tab.id}
@@ -139,7 +139,7 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser, users, knowledge, 
                 onClick={() => selectTab(activeGroup, tab.id)}
                 aria-label={tab.label}
                 aria-current={activeTab === tab.id ? 'page' : undefined}
-                className={`flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2 py-2 text-center text-[10px] font-black uppercase tracking-wide transition-all md:text-[11px] ${activeTab === tab.id ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700'}`}
+                className={`flex min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl px-1 py-2 text-center text-[10px] font-black uppercase tracking-normal transition-all sm:gap-1.5 sm:px-2 sm:tracking-wide md:text-[11px] ${activeTab === tab.id ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700'}`}
               >
                 <span className="shrink-0 text-sm" aria-hidden="true">{tab.icon}</span>
                 <span>{tab.label}</span>
