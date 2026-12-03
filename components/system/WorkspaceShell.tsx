@@ -71,7 +71,7 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = memo(({ user, onLogout, ch
     ...(canManageNdd || canAdminNdd || canManageBranches ? [{
       label: 'Vận hành',
       items: [
-        { id: 'ndd', label: 'Nhánh & Quản lý NDD', icon: 'coach' as IconName },
+        { id: 'ndd', label: 'Nhánh & NDD', icon: 'coach' as IconName },
       ],
     }] : []),
     ...(canManageInventory || canSellInventory || canManagePriceList || canManageMemberLevels ? [{ label: 'Bán hàng', items: [
@@ -140,7 +140,7 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = memo(({ user, onLogout, ch
     ...(canManageInventory || canSellInventory ? [{ id: 'inventory-reports', label: 'Báo cáo bán hàng', icon: 'report' as IconName }] : []),
     ...(canManagePriceList ? [{ id: 'inventory-prices', label: 'Bảng giá chung', icon: 'inventory' as IconName }] : []),
     ...(canManageMemberLevels && !canManageInventory ? [{ id: 'member-levels', label: permissions.includes('members:level:manage:any') ? 'Quản lý cấp độ hội viên' : 'Cấp độ tuyến dưới', icon: 'inventory' as IconName }] : []),
-    ...((canManageNdd || canAdminNdd || canManageBranches) ? [{ id: 'ndd', label: 'Nhánh & Quản lý NDD', icon: 'coach' as IconName }] : []),
+    ...((canManageNdd || canAdminNdd || canManageBranches) ? [{ id: 'ndd', label: 'Nhánh & NDD', icon: 'coach' as IconName }] : []),
     ...(isAdmin ? [{ id: 'admin', label: 'Quản trị', icon: 'admin' as IconName }] : []),
   ];
 
@@ -171,11 +171,11 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = memo(({ user, onLogout, ch
         .lh-member-role{margin-top:3px;color:var(--lh-muted);font-size:10px}
         .lh-main{min-height:100vh;margin-left:250px;display:flex;flex-direction:column}
         .lh-topbar{height:72px;position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;padding:0 32px;background:#f4f6f2ed;border-bottom:1px solid #e5eae5cc;backdrop-filter:blur(16px)}
-        .lh-topbar-left,.lh-topbar-actions{display:flex;align-items:center;gap:14px}
+        .lh-topbar-left,.lh-topbar-actions{display:flex;align-items:center;gap:14px}.lh-topbar-left{min-width:0}.lh-topbar-logo{width:30px;height:30px;flex:none;object-fit:contain}.lh-topbar-title{min-width:0}
         .lh-sale-cart-shortcut{position:relative;width:38px;height:38px;display:grid;place-items:center;border:1px solid #b8d9c2;border-radius:12px;background:#e7f5e9;color:#194f3b;cursor:pointer;transition:background .16s,transform .16s}
         .lh-sale-cart-shortcut:hover{background:#d8eddb;transform:translateY(-1px)}
         .lh-sale-cart-count{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 4px;display:grid;place-items:center;border:2px solid #f4f6f2;border-radius:999px;background:#dc2626;color:white;font-size:9px;font-weight:900;line-height:1}
-        .lh-page-title{margin:0;font-family:'Manrope',sans-serif;font-size:20px;font-weight:800;letter-spacing:0;text-transform:uppercase}
+        .lh-page-title{margin:0;overflow:hidden;font-family:'Manrope',sans-serif;font-size:20px;font-weight:800;letter-spacing:0;text-overflow:ellipsis;text-transform:uppercase;white-space:nowrap}
         .lh-context{margin-top:3px;color:var(--lh-muted);font-size:11px}
         .lh-icon-button{width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--lh-line);border-radius:12px;background:var(--lh-paper);color:#46564c;cursor:pointer;transition:background .16s,border-color .16s}
         .lh-icon-button:hover{background:#edf3eb;border-color:#cddccc}
@@ -196,7 +196,7 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = memo(({ user, onLogout, ch
         .lh-footer p{margin:0}
         .lh-mobile-nav,.lh-mobile-more,.lh-drawer-backdrop{display:none}
         @media(max-width:1199px){.lh-side{transform:translateX(-102%);box-shadow:18px 0 42px #1022181a}.lh-side.is-open{transform:translateX(0)}.lh-main{margin-left:0}.lh-menu-trigger{display:grid}.lh-topbar{padding:0 24px}.lh-content{padding-inline:24px}.lh-drawer-backdrop{position:fixed;inset:0;z-index:65;display:block;background:#15231db3;backdrop-filter:blur(2px)}}
-        @media(max-width:767px){.lh-side{display:none}.lh-menu-trigger{display:none}.lh-drawer-backdrop[aria-label="Đóng menu điều hướng"]{display:none}.lh-topbar{height:60px;padding:0 15px}.lh-page-title{font-size:18px}.lh-context,.lh-account-copy,.lh-account-trigger>svg{display:none}.lh-account-trigger{padding:0;border:0}.lh-account-trigger img{width:34px;height:34px}.lh-topbar-actions{gap:8px}.lh-icon-button{width:36px;height:36px;border-radius:11px}.lh-content{padding:18px 15px 28px}.lh-footer{padding:0 15px calc(100px + env(safe-area-inset-bottom,0px))}.lh-mobile-nav{position:fixed;inset:auto 0 0;z-index:60;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:8px;padding:7px 12px calc(7px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--lh-line);background:#fffF;box-shadow:0 -8px 28px #1727220d;backdrop-filter:blur(18px)}.lh-mobile-nav button{min-width:0;min-height:72px;display:flex;align-items:center;justify-content:center;border:0;border-radius:14px;background:transparent;color:#849088;cursor:pointer}.lh-mobile-nav button.is-active{color:var(--lh-green-dark)}.lh-mobile-nav button.is-active .lh-mobile-icon{background:#eaf3e8;color:var(--lh-green-dark)}.lh-mobile-icon{width:64px;height:60px;display:grid;place-items:center;border-radius:14px}.lh-mobile-more{position:fixed;inset:auto 10px calc(92px + env(safe-area-inset-bottom,0px));z-index:80;display:block;padding:13px;border:1px solid var(--lh-line);border-radius:16px;background:white;box-shadow:0 16px 44px #17272221}.lh-mobile-more-heading{padding:3px 8px 10px;color:var(--lh-muted);font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.lh-mobile-more button{width:100%;min-height:45px;display:flex;align-items:center;gap:11px;padding:0 9px;border:0;border-radius:9px;background:transparent;color:var(--lh-ink);font:700 12px inherit;text-align:left}.lh-mobile-more button:hover{background:#f2f5ef}.lh-member-card{display:none}.lh-account-menu{position:fixed;top:58px;right:10px}}
+        @media(max-width:767px){.lh-side{display:none}.lh-menu-trigger{display:none}.lh-drawer-backdrop[aria-label="Đóng menu điều hướng"]{display:none}.lh-topbar{height:60px;padding:0 15px}.lh-topbar-left{gap:9px}.lh-topbar-logo{width:28px;height:28px}.lh-page-title{font-size:18px}.lh-context,.lh-account-copy,.lh-account-trigger>svg{display:none}.lh-account-trigger{padding:0;border:0}.lh-account-trigger img{width:34px;height:34px}.lh-topbar-actions{gap:8px}.lh-icon-button{width:36px;height:36px;border-radius:11px}.lh-content{padding:18px 15px 28px}.lh-footer{padding:0 15px calc(100px + env(safe-area-inset-bottom,0px))}.lh-mobile-nav{position:fixed;inset:auto 0 0;z-index:60;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:8px;padding:7px 12px calc(7px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--lh-line);background:#fffF;box-shadow:0 -8px 28px #1727220d;backdrop-filter:blur(18px)}.lh-mobile-nav button{min-width:0;min-height:72px;display:flex;align-items:center;justify-content:center;border:0;border-radius:14px;background:transparent;color:#849088;cursor:pointer}.lh-mobile-nav button.is-active{color:var(--lh-green-dark)}.lh-mobile-nav button.is-active .lh-mobile-icon{background:#eaf3e8;color:var(--lh-green-dark)}.lh-mobile-icon{width:64px;height:60px;display:grid;place-items:center;border-radius:14px}.lh-mobile-more{position:fixed;inset:auto 10px calc(92px + env(safe-area-inset-bottom,0px));z-index:80;display:block;padding:13px;border:1px solid var(--lh-line);border-radius:16px;background:white;box-shadow:0 16px 44px #17272221}.lh-mobile-more-heading{padding:3px 8px 10px;color:var(--lh-muted);font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.lh-mobile-more button{width:100%;min-height:45px;display:flex;align-items:center;gap:11px;padding:0 9px;border:0;border-radius:9px;background:transparent;color:var(--lh-ink);font:700 12px inherit;text-align:left}.lh-mobile-more button:hover{background:#f2f5ef}.lh-member-card{display:none}.lh-account-menu{position:fixed;top:58px;right:10px}}
       `}</style>
 
       {isDrawerOpen && <button className="lh-drawer-backdrop" aria-label="Đóng menu điều hướng" onClick={() => setIsDrawerOpen(false)} />}
@@ -226,7 +226,8 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = memo(({ user, onLogout, ch
         <header className="lh-topbar">
           <div className="lh-topbar-left">
             <button className="lh-icon-button lh-menu-trigger" aria-label="Mở menu điều hướng" aria-expanded={isDrawerOpen} onClick={() => setIsDrawerOpen(true)}><Icon name="menu" /></button>
-            <div>{activeTab === 'admin' ? <><h1 className="lh-page-title">🛡️ Quản trị hệ thống</h1><div className="lh-context">Admin Center</div></> : <h1 className="lh-page-title">{pageTitle}</h1>}</div>
+            <img className="lh-topbar-logo" src={branding.logoUrl || '/favicon/luckyhub.png'} alt="" width="30" height="30" />
+            <div className="lh-topbar-title">{activeTab === 'admin' ? <><h1 className="lh-page-title">🛡️ Quản trị hệ thống</h1><div className="lh-context">Admin Center</div></> : <h1 className="lh-page-title">{pageTitle}</h1>}</div>
           </div>
           <div className="lh-topbar-actions">
             <div className="lh-topbar-notifications"><NotificationBell currentUser={user} /></div>

@@ -30,9 +30,9 @@ const tabMeta: Record<string, { label: string; icon: string; group: string }> = 
   community: { label: 'Cộng đồng', icon: '📰', group: 'Chính' },
   metrics: { label: 'Chỉ số', icon: '📈', group: 'Chính' },
   profile: { label: 'Hồ sơ', icon: '👤', group: 'Cá nhân' },
-  ndd: { label: 'Nhánh & Quản lý NDD', icon: '🌐', group: 'Vận hành' },
-  'ndd-admin': { label: 'Nhánh & Quản lý NDD', icon: '🌐', group: 'Vận hành' },
-  systemndd: { label: 'Nhánh & Quản lý NDD', icon: '🌐', group: 'Vận hành' },
+  ndd: { label: 'Nhánh & NDD', icon: '🌐', group: 'Vận hành' },
+  'ndd-admin': { label: 'Nhánh & NDD', icon: '🌐', group: 'Vận hành' },
+  systemndd: { label: 'Nhánh & NDD', icon: '🌐', group: 'Vận hành' },
   admin: { label: 'Admin', icon: '🛡️', group: 'Quản trị' },
 };
 
