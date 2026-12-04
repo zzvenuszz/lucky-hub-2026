@@ -385,9 +385,9 @@ const MetricForm: React.FC<MetricFormProps> = ({ onSave, onSaveBulk, existingDat
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-md z-[100] flex items-center justify-center p-3 sm:p-4">
-      <div className="bg-white w-full max-w-6xl rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[calc(100dvh-24px)] sm:max-h-[95vh] animate-in zoom-in-95">
-        <div className="p-4 sm:p-6 bg-emerald-600 text-white flex justify-between items-center shrink-0">
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-md z-[100] flex items-start justify-center overflow-y-auto p-3 sm:items-center sm:overflow-visible sm:p-4">
+      <div className="bg-white w-full max-w-6xl rounded-3xl shadow-2xl overflow-hidden flex flex-col sm:max-h-[95vh] animate-in zoom-in-95">
+        <div className="sticky top-0 z-10 p-4 sm:static sm:p-6 bg-emerald-600 text-white flex justify-between items-center shrink-0">
           <div>
             <h2 className="text-lg sm:text-xl font-bold">Cập nhật chỉ số cơ thể</h2>
             {targetUserName && (
@@ -397,7 +397,7 @@ const MetricForm: React.FC<MetricFormProps> = ({ onSave, onSaveBulk, existingDat
           <button onClick={onClose} aria-label="Đóng" className="text-2xl hover:scale-110">&times;</button>
         </div>
 
-        <div className="p-4 sm:p-8 overflow-y-auto overflow-x-hidden space-y-6 no-scrollbar relative">
+        <div className="p-4 sm:p-8 sm:overflow-y-auto overflow-x-hidden space-y-6 no-scrollbar relative">
           {statusMsg && (
             <div className={`p-4 rounded-2xl flex items-center justify-between animate-in slide-in-from-top-4 duration-300 shadow-sm ${statusMsg.type === 'success' ? 'bg-emerald-50 text-emerald-700 border border-emerald-100' : 'bg-rose-50 text-rose-700 border border-rose-100'}`}>
               <div className="flex items-center gap-3">
@@ -576,6 +576,10 @@ const MetricForm: React.FC<MetricFormProps> = ({ onSave, onSaveBulk, existingDat
                       // Store ref for custom focus handling
                       ref={el => {
                         inputRefs.current[idx] = el;
+                      }}
+                      onFocus={e => {
+                        const el = e.currentTarget;
+                        window.setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
                       }}
                       onKeyDown={e => {
                         if (e.key === 'Enter') {
