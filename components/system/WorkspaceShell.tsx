@@ -156,6 +156,12 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = memo(({ user, onLogout, ch
   }, []);
 
   useEffect(() => {
+    const resetLearningLoading = () => setIsOpeningLearning(false);
+    window.addEventListener('pageshow', resetLearningLoading);
+    return () => window.removeEventListener('pageshow', resetLearningLoading);
+  }, []);
+
+  useEffect(() => {
     if (!isAccountOpen) return;
     const closeOnOutsidePointer = (event: PointerEvent) => {
       if (!accountRef.current?.contains(event.target as Node)) setIsAccountOpen(false);
@@ -228,9 +234,33 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = memo(({ user, onLogout, ch
         .lh-footer{padding:0 32px 22px;text-align:center;color:var(--lh-muted);font-size:11px;line-height:1.5}
         .lh-footer p{margin:0}
         .lh-mobile-nav,.lh-mobile-more,.lh-drawer-backdrop{display:none}
+        .lh-learning-overlay{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:20px;background:rgba(15,35,27,.58);backdrop-filter:blur(8px);animation:lhLearningFade .18s ease-out}
+        .lh-learning-card{width:min(340px,100%);padding:28px 24px 24px;border:1px solid rgba(255,255,255,.65);border-radius:24px;background:rgba(255,255,255,.96);box-shadow:0 24px 70px rgba(10,35,24,.32);text-align:center;animation:lhLearningCard .24s cubic-bezier(.2,.9,.3,1.2)}
+        .lh-learning-icon{position:relative;width:72px;height:72px;margin:0 auto 18px;display:grid;place-items:center;border-radius:50%;background:#eaf3e8;color:var(--lh-green-dark)}
+        .lh-learning-icon:before{content:'';position:absolute;inset:-5px;border-radius:50%;border:3px solid rgba(34,107,75,.16);border-top-color:var(--lh-green);animation:lhLearningSpin .85s linear infinite}
+        .lh-learning-title{margin:0;color:var(--lh-ink);font-family:'Manrope',sans-serif;font-size:19px;font-weight:800}
+        .lh-learning-subtitle{margin:8px 0 20px;color:var(--lh-muted);font-size:13px;line-height:1.55}
+        .lh-learning-progress{height:6px;overflow:hidden;border-radius:999px;background:#e3ece2}
+        .lh-learning-progress-bar{width:42%;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--lh-green),#79b657);animation:lhLearningProgress 1.15s ease-in-out infinite}
+        @keyframes lhLearningFade{from{opacity:0}to{opacity:1}}
+        @keyframes lhLearningCard{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+        @keyframes lhLearningSpin{to{transform:rotate(360deg)}}
+        @keyframes lhLearningProgress{0%{transform:translateX(-110%)}55%{transform:translateX(85%)}100%{transform:translateX(245%)}}
+        @media(prefers-reduced-motion:reduce){.lh-learning-overlay,.lh-learning-card,.lh-learning-icon:before,.lh-learning-progress-bar{animation:none}.lh-learning-progress-bar{width:100%}}
         @media(max-width:1199px){.lh-side{transform:translateX(-102%);box-shadow:18px 0 42px #1022181a}.lh-side.is-open{transform:translateX(0)}.lh-main{margin-left:0}.lh-menu-trigger{display:grid}.lh-topbar{padding:0 24px}.lh-content{padding-inline:24px}.lh-drawer-backdrop{position:fixed;inset:0;z-index:65;display:block;background:#15231db3;backdrop-filter:blur(2px)}}
         @media(max-width:767px){.lh-side{display:none}.lh-menu-trigger{display:none}.lh-drawer-backdrop[aria-label="Đóng menu điều hướng"]{display:none}.lh-topbar{height:60px;padding:0 15px}.lh-topbar-left{gap:9px}.lh-topbar-logo{width:28px;height:28px}.lh-page-title{font-size:18px}.lh-context,.lh-account-copy,.lh-account-trigger>svg{display:none}.lh-account-trigger{padding:0;border:0}.lh-account-trigger img{width:34px;height:34px}.lh-topbar-actions{gap:8px}.lh-icon-button{width:36px;height:36px;border-radius:11px}.lh-content{padding:18px 15px 28px}.lh-footer{padding:0 15px calc(84px + env(safe-area-inset-bottom,0px))}.lh-mobile-nav{position:fixed;inset:auto 0 0;z-index:60;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:8px;padding:7px 12px calc(7px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--lh-line);background:#fffF;box-shadow:0 -8px 28px #1727220d;backdrop-filter:blur(18px)}.lh-mobile-nav button{min-width:0;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;border-radius:14px;background:transparent;color:#849088;cursor:pointer;font:700 10px inherit}.lh-mobile-label{line-height:1;white-space:nowrap}.lh-mobile-nav button.is-active{color:var(--lh-green-dark)}.lh-mobile-nav button.is-active .lh-mobile-icon{background:#eaf3e8;color:var(--lh-green-dark)}.lh-mobile-icon{width:52px;height:30px;display:grid;place-items:center;border-radius:10px}.lh-mobile-more{position:fixed;inset:auto 10px calc(76px + env(safe-area-inset-bottom,0px));z-index:80;display:block;padding:13px;border:1px solid var(--lh-line);border-radius:16px;background:white;box-shadow:0 16px 44px #17272221}.lh-mobile-more-heading{padding:3px 8px 10px;color:var(--lh-muted);font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.lh-mobile-more button{width:100%;min-height:45px;display:flex;align-items:center;gap:11px;padding:0 9px;border:0;border-radius:9px;background:transparent;color:var(--lh-ink);font:700 12px inherit;text-align:left}.lh-mobile-more button:hover{background:#f2f5ef}.lh-member-card{display:none}.lh-account-menu{position:fixed;top:58px;right:10px}}
       `}</style>
+
+      {isOpeningLearning && (
+        <div className="lh-learning-overlay" role="status" aria-live="polite" aria-busy="true" aria-label="Đang chuyển sang Auto Learning">
+          <div className="lh-learning-card">
+            <div className="lh-learning-icon"><Icon name="learning" size={34} /></div>
+            <h2 className="lh-learning-title">Đang chuyển sang Auto Learning</h2>
+            <p className="lh-learning-subtitle">Đang kiểm tra quyền và đăng nhập bằng tài khoản LuckyHub của bạn...</p>
+            <div className="lh-learning-progress" aria-hidden="true"><div className="lh-learning-progress-bar" /></div>
+          </div>
+        </div>
+      )}
 
       {isDrawerOpen && <button className="lh-drawer-backdrop" aria-label="Đóng menu điều hướng" onClick={() => setIsDrawerOpen(false)} />}
       <aside className={`lh-side${isDrawerOpen ? ' is-open' : ''}`} aria-label="Điều hướng chính">
