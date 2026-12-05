@@ -14,6 +14,7 @@ import { NutritionGroup } from '../models/NutritionGroup.ts';
 import { Notification } from '../models/Notification.ts';
 import { publishNotification } from '../websocket/chatSocket.ts';
 import { clearSessionCookie, getSessionIdFromCookie, isSessionIdleExpired, setSessionCookie } from '../utils/sessionCookie.ts';
+import { verifyLearningAccess } from '../services/learningAuthService.ts';
 
 const router = Router();
 
@@ -300,6 +301,18 @@ router.post('/login', async (req: Request, res: Response) => {
   } catch (err) {
     console.error(`[Login] Error:`, err);
     res.status(500).json({ message: 'Lỗi hệ thống' });
+  }
+});
+
+// POST /api/auth/learning/verify
+// Xác minh user/pass LuckyHub cho hệ thống học auto mà không tạo/hủy phiên LuckyHub.
+router.post('/auth/learning/verify', async (req: Request, res: Response) => {
+  try {
+    const result = await verifyLearningAccess(req.body?.username, req.body?.password);
+    res.status(result.status).json(result.body);
+  } catch (err: any) {
+    console.error(`[LearningAuth] Verification error: ${err.message}`);
+    res.status(500).json({ allowed: false, message: 'Lỗi hệ thống' });
   }
 });
 

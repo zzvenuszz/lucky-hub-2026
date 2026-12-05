@@ -82,6 +82,17 @@ const authLimiter = rateLimit({
   legacyHeaders: false,
 });
 
+// Hệ thống học auto gọi từ một IP máy chủ chung cho nhiều HLV, nên giới hạn
+// theo IP cao hơn đăng nhập trực tiếp; khóa theo từng tài khoản vẫn áp dụng
+// trong learningAuthService.
+const learningAuthLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 60,
+  message: { allowed: false, message: 'Quá nhiều lần thử đăng nhập. Vui lòng thử lại sau 15 phút.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
 const aiLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 30,
@@ -114,6 +125,7 @@ app.use('/api', async (req, res, next) => {
   }
 });
 app.use('/api/login', authLimiter);
+app.use('/api/auth/learning/verify', learningAuthLimiter);
 app.use('/api/register', authLimiter);
 app.use('/api/forgot-password', authLimiter);
 app.use('/api/reset-password', authLimiter);
