@@ -75,8 +75,7 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = memo(({ user, onLogout, ch
       label: 'Vận hành',
       items: [
         ...((canManageNdd || canAdminNdd || canManageBranches) ? [{ id: 'ndd', label: 'Nhánh & NDD', icon: 'coach' as IconName }] : []),
-    ...(canAccessLearning ? [{ id: 'learning', label: 'Hệ thống học', icon: 'learning' as IconName }] : []),
-        ...(canAccessLearning ? [{ id: 'learning', label: 'Hệ thống học', icon: 'learning' as IconName }] : []),
+        ...(canAccessLearning ? [{ id: 'learning', label: 'Auto Learning', icon: 'learning' as IconName }] : []),
       ],
     }] : []),
     ...(canManageInventory || canSellInventory || canManagePriceList || canManageMemberLevels ? [{ label: 'Bán hàng', items: [
@@ -174,6 +173,7 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = memo(({ user, onLogout, ch
     ...(canManagePriceList ? [{ id: 'inventory-prices', label: 'Bảng giá chung', icon: 'inventory' as IconName }] : []),
     ...(canManageMemberLevels && !canManageInventory ? [{ id: 'member-levels', label: permissions.includes('members:level:manage:any') ? 'Quản lý cấp độ hội viên' : 'Cấp độ tuyến dưới', icon: 'inventory' as IconName }] : []),
     ...((canManageNdd || canAdminNdd || canManageBranches) ? [{ id: 'ndd', label: 'Nhánh & NDD', icon: 'coach' as IconName }] : []),
+    ...(canAccessLearning ? [{ id: 'learning', label: 'Auto Learning', icon: 'learning' as IconName }] : []),
     ...(isAdmin ? [{ id: 'admin', label: 'Quản trị', icon: 'admin' as IconName }] : []),
   ];
 
