@@ -279,7 +279,7 @@ export async function createLearningSsoUrl(userId: string): Promise<LearningAcce
     };
   }
 
-  const learningBaseUrl = (process.env.LEARNING_URL || 'http://100.65.101.123:3000').replace(/\/$/, '');
+  const learningBaseUrl = (process.env.LEARNING_URL || 'https://learning.luckyhub.io.vn').replace(/\/$/, '');
   let parsedBaseUrl: URL;
   try {
     parsedBaseUrl = new URL(learningBaseUrl);
