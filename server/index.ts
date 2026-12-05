@@ -126,6 +126,8 @@ app.use('/api', async (req, res, next) => {
 });
 app.use('/api/login', authLimiter);
 app.use('/api/auth/learning/verify', learningAuthLimiter);
+app.use('/api/auth/learning/sso-token', learningAuthLimiter);
+app.use('/api/auth/learning/exchange', learningAuthLimiter);
 app.use('/api/register', authLimiter);
 app.use('/api/forgot-password', authLimiter);
 app.use('/api/reset-password', authLimiter);

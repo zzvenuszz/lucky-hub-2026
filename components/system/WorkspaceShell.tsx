@@ -18,7 +18,7 @@ interface WorkspaceShellProps {
   saleCartShortcut?: { count: number; onClick: () => void } | null;
 }
 
-type IconName = 'overview' | 'community' | 'health' | 'coach' | 'branch' | 'admin' | 'chat' | 'more' | 'profile' | 'logout' | 'menu' | 'close' | 'chevron' | 'inventory' | 'report';
+type IconName = 'overview' | 'community' | 'health' | 'coach' | 'branch' | 'admin' | 'chat' | 'more' | 'profile' | 'logout' | 'menu' | 'close' | 'chevron' | 'inventory' | 'report' | 'learning';
 
 const ICONS: Record<IconName, React.ReactNode> = {
   overview: <><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></>,
@@ -29,6 +29,7 @@ const ICONS: Record<IconName, React.ReactNode> = {
   admin: <><path d="M12 3 4 7v5c0 5 3.4 8 8 9 4.6-1 8-4 8-9V7l-8-4Z" /><path d="M9 12h6M12 9v6" /></>,
   inventory: <><path d="m3 7 9-4 9 4-9 4-9-4Z" /><path d="M3 7v10l9 4 9-4V7M12 11v10" /></>,
   report: <><path d="M3 3v18h18" /><path d="M7 16v-5M12 16V8M17 16v-8" /></>,
+  learning: <><path d="m12 4 10 5-10 5L2 9l10-5Z" /><path d="M6 11.5V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.5M22 9v5" /></>,
   chat: <><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z" /></>,
   more: <><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></>,
   profile: <><circle cx="12" cy="8" r="4" /><path d="M5 21a7 7 0 0 1 14 0" /></>,
@@ -48,6 +49,7 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = memo(({ user, onLogout, ch
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isMoreOpen, setIsMoreOpen] = useState(false);
   const [isAccountOpen, setIsAccountOpen] = useState(false);
+  const [isOpeningLearning, setIsOpeningLearning] = useState(false);
   const accountRef = useRef<HTMLDivElement>(null);
   const permissions = (user as any).permissions || [];
   const isAdmin = permissions.includes('admin:panel');
@@ -58,6 +60,7 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = memo(({ user, onLogout, ch
   const canSellInventory = permissions.includes('inventory:sell');
   const canManagePriceList = permissions.includes('pricelist:manage');
   const canManageMemberLevels = permissions.includes('members:level:manage') || permissions.includes('members:level:manage:any');
+  const canAccessLearning = permissions.includes('coach:access') || permissions.includes('admin:panel');
 
   const navGroups = useMemo(() => [
     {
@@ -68,10 +71,12 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = memo(({ user, onLogout, ch
         { id: 'metrics', label: 'Sức khỏe', icon: 'health' as IconName },
       ],
     },
-    ...(canManageNdd || canAdminNdd || canManageBranches ? [{
+    ...(canManageNdd || canAdminNdd || canManageBranches || canAccessLearning ? [{
       label: 'Vận hành',
       items: [
-        { id: 'ndd', label: 'Nhánh & NDD', icon: 'coach' as IconName },
+        ...((canManageNdd || canAdminNdd || canManageBranches) ? [{ id: 'ndd', label: 'Nhánh & NDD', icon: 'coach' as IconName }] : []),
+    ...(canAccessLearning ? [{ id: 'learning', label: 'Hệ thống học', icon: 'learning' as IconName }] : []),
+        ...(canAccessLearning ? [{ id: 'learning', label: 'Hệ thống học', icon: 'learning' as IconName }] : []),
       ],
     }] : []),
     ...(canManageInventory || canSellInventory || canManagePriceList || canManageMemberLevels ? [{ label: 'Bán hàng', items: [
@@ -82,7 +87,7 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = memo(({ user, onLogout, ch
       ...(canManageMemberLevels && !canManageInventory ? [{ id: 'member-levels', label: permissions.includes('members:level:manage:any') ? 'Quản lý cấp độ hội viên' : 'Cấp độ tuyến dưới', icon: 'inventory' as IconName }] : []),
     ] }] : []),
     ...(isAdmin ? [{ label: 'Hệ thống', items: [{ id: 'admin', label: 'Quản trị', icon: 'admin' as IconName }] }] : []),
-  ], [canAdminNdd, canManageBranches, canManageNdd, canManageInventory, canSellInventory, canManagePriceList, canManageMemberLevels, isAdmin]);
+  ], [canAccessLearning, canAdminNdd, canManageBranches, canManageNdd, canManageInventory, canSellInventory, canManagePriceList, canManageMemberLevels, isAdmin]);
 
   const pageTitle = useMemo(() => {
     const item = navGroups.flatMap(group => group.items).find(navItem => navItem.id === activeTab);
@@ -103,6 +108,34 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = memo(({ user, onLogout, ch
     console.log(`[WorkspaceShell] Navigation: ${tab}`);
     window.debugLog?.(`[WorkspaceShell] Điều hướng đến ${tab}`, 'navigation');
   }, [setActiveTab, onChatToggle]);
+
+  const openLearning = useCallback(async () => {
+    if (isOpeningLearning) return;
+    setIsOpeningLearning(true);
+    setIsDrawerOpen(false);
+    setIsMoreOpen(false);
+    setIsAccountOpen(false);
+    console.log('[WorkspaceShell] Learning SSO started');
+    try {
+      const response = await fetch('/api/auth/learning/sso-token', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
+        signal: AbortSignal.timeout(15000),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.allowed || !result.url) {
+        throw new Error(result.message || 'Không chuyển được sang hệ thống học.');
+      }
+      console.log('[WorkspaceShell] Learning SSO completed');
+      window.location.assign(result.url);
+    } catch (error: any) {
+      console.error('[WorkspaceShell] Learning SSO failed:', error);
+      alert(error?.message || 'Không chuyển được sang hệ thống học.');
+      setIsOpeningLearning(false);
+    }
+  }, [isOpeningLearning]);
 
   const handleShellClickCapture = useCallback((event: React.MouseEvent<HTMLDivElement>) => {
     if (!isChatOpen) return;
@@ -210,8 +243,8 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = memo(({ user, onLogout, ch
             <div className="lh-nav-group" key={group.label}>
               <div className="lh-nav-label">{group.label}</div>
               {group.items.map(item => (
-                <button key={item.id} className={`lh-nav-item${activeTab === item.id ? ' is-active' : ''}`} aria-current={activeTab === item.id ? 'page' : undefined} onClick={() => navigate(item.id)}>
-                  <span className="lh-nav-icon"><Icon name={item.icon} size={19} /></span>{item.label}
+                <button key={item.id} className={`lh-nav-item${activeTab === item.id ? ' is-active' : ''}`} aria-current={activeTab === item.id ? 'page' : undefined} disabled={item.id === 'learning' && isOpeningLearning} onClick={() => item.id === 'learning' ? openLearning() : navigate(item.id)}>
+                  <span className="lh-nav-icon"><Icon name={item.icon} size={19} /></span>{item.id === 'learning' && isOpeningLearning ? 'Đang chuyển...' : item.label}
                 </button>
               ))}
             </div>
@@ -251,7 +284,7 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = memo(({ user, onLogout, ch
         <BrandFooter branding={branding} className="lh-footer" />
       </div>
 
-      {isMoreOpen && <><button className="lh-drawer-backdrop" aria-label="Đóng menu khác" onClick={() => setIsMoreOpen(false)} /><div className="lh-mobile-more" role="menu"><div className="lh-mobile-more-heading">Không gian & tài khoản</div>{moreItems.map(item => <button key={item.id} role="menuitem" onClick={() => navigate(item.id)}><Icon name={item.icon} size={18} />{item.label}</button>)}<button role="menuitem" onClick={onLogout}><Icon name="logout" size={18} />Đăng xuất</button></div></>}
+      {isMoreOpen && <><button className="lh-drawer-backdrop" aria-label="Đóng menu khác" onClick={() => setIsMoreOpen(false)} /><div className="lh-mobile-more" role="menu"><div className="lh-mobile-more-heading">Không gian & tài khoản</div>{moreItems.map(item => <button key={item.id} role="menuitem" disabled={item.id === 'learning' && isOpeningLearning} onClick={() => item.id === 'learning' ? openLearning() : navigate(item.id)}><Icon name={item.icon} size={18} />{item.id === 'learning' && isOpeningLearning ? 'Đang chuyển...' : item.label}</button>)}<button role="menuitem" onClick={onLogout}><Icon name="logout" size={18} />Đăng xuất</button></div></>}
 
       <nav className="lh-mobile-nav" aria-label="Điều hướng nhanh">
         <button className={activeTab === 'dashboard' ? 'is-active' : ''} aria-current={activeTab === 'dashboard' ? 'page' : undefined} aria-label="Tổng quan" title="Tổng quan" onClick={() => navigate('dashboard')}><span className="lh-mobile-icon"><Icon name="overview" size={24} /></span><span className="lh-mobile-label">Tổng quan</span></button>

@@ -14,7 +14,8 @@ import { NutritionGroup } from '../models/NutritionGroup.ts';
 import { Notification } from '../models/Notification.ts';
 import { publishNotification } from '../websocket/chatSocket.ts';
 import { clearSessionCookie, getSessionIdFromCookie, isSessionIdleExpired, setSessionCookie } from '../utils/sessionCookie.ts';
-import { verifyLearningAccess } from '../services/learningAuthService.ts';
+import { createLearningSsoUrl, exchangeLearningSsoToken, verifyLearningAccess } from '../services/learningAuthService.ts';
+import { authMiddleware } from '../middleware/authMiddleware.ts';
 
 const router = Router();
 
@@ -312,6 +313,30 @@ router.post('/auth/learning/verify', async (req: Request, res: Response) => {
     res.status(result.status).json(result.body);
   } catch (err: any) {
     console.error(`[LearningAuth] Verification error: ${err.message}`);
+    res.status(500).json({ allowed: false, message: 'Lỗi hệ thống' });
+  }
+});
+
+// POST /api/auth/learning/sso-token
+// Người dùng đã đăng nhập LuckyHub xin mã một lần để chuyển sang hệ thống học.
+router.post('/auth/learning/sso-token', authMiddleware, async (req: Request, res: Response) => {
+  try {
+    const result = await createLearningSsoUrl(req.user!.userId);
+    res.status(result.status).json(result.body);
+  } catch (err: any) {
+    console.error(`[LearningAuth] SSO token creation error: ${err.message}`);
+    res.status(500).json({ allowed: false, message: 'Lỗi hệ thống' });
+  }
+});
+
+// POST /api/auth/learning/exchange
+// Hệ thống học đổi mã một lần lấy thông tin người dùng đã được kiểm tra quyền.
+router.post('/auth/learning/exchange', async (req: Request, res: Response) => {
+  try {
+    const result = await exchangeLearningSsoToken(req.body?.token);
+    res.status(result.status).json(result.body);
+  } catch (err: any) {
+    console.error(`[LearningAuth] SSO token exchange error: ${err.message}`);
     res.status(500).json({ allowed: false, message: 'Lỗi hệ thống' });
   }
 });
